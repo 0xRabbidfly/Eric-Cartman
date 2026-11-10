@@ -659,9 +659,18 @@
           "note_path": "Podcasts/Limitless/2026-11-06 - AI Stocks Just Lost $2 Trillion. Here's Why the Market Is Wrong.md",
           "processed_at": "2026-11-07T07:11:03.150499+00:00",
           "status": "completed"
+        },
+        "d008e8d0-c6d7-48e5-83ba-03ad20533915": {
+          "title": "OpenAI Needs a Miracle: GPT-6.2 Astra and a $1.25 Trillion Bet",
+          "published": "2026-11-09",
+          "audio_url": "https://media.transistor.fm/1d728d40/fa5f63be.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-09 - OpenAI Needs a Miracle GPT-6.2 Astra and a $1.25 Trillion Bet.md",
+          "note_path": "Podcasts/Limitless/2026-11-09 - OpenAI Needs a Miracle GPT-6.2 Astra and a $1.25 Trillion Bet.md",
+          "processed_at": "2026-11-10T07:13:29.581905+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-06"
+      "latest_published": "2026-11-09"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
