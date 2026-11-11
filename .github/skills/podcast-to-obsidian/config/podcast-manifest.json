@@ -668,9 +668,18 @@
           "note_path": "Podcasts/Limitless/2026-11-09 - OpenAI Needs a Miracle GPT-6.2 Astra and a $1.25 Trillion Bet.md",
           "processed_at": "2026-11-10T07:13:29.581905+00:00",
           "status": "completed"
+        },
+        "fa1857eb-525e-413a-b3bd-bd7ee9dc1632": {
+          "title": "Did Jensen Huang Know? Nvidia's CEO and an Alleged Chinese Spy",
+          "published": "2026-11-10",
+          "audio_url": "https://media.transistor.fm/51f9c65e/3f9dd490.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-10 - Did Jensen Huang Know Nvidia's CEO and an Alleged Chinese Spy.md",
+          "note_path": "Podcasts/Limitless/2026-11-10 - Did Jensen Huang Know Nvidia's CEO and an Alleged Chinese Spy.md",
+          "processed_at": "2026-11-11T07:12:31.908839+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-09"
+      "latest_published": "2026-11-10"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
