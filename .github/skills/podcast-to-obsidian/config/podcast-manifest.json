@@ -677,9 +677,18 @@
           "note_path": "Podcasts/Limitless/2026-11-10 - Did Jensen Huang Know Nvidia's CEO and an Alleged Chinese Spy.md",
           "processed_at": "2026-11-11T07:12:31.908839+00:00",
           "status": "completed"
+        },
+        "8999c33d-2192-4b01-bce9-4ac634e6330e": {
+          "title": "Anthropic Is Hiding Its Best AI: Fable 5.2 and the IPO",
+          "published": "2026-11-11",
+          "audio_url": "https://media.transistor.fm/c107e0bd/cd7edd6d.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-11 - Anthropic Is Hiding Its Best AI Fable 5.2 and the IPO.md",
+          "note_path": "Podcasts/Limitless/2026-11-11 - Anthropic Is Hiding Its Best AI Fable 5.2 and the IPO.md",
+          "processed_at": "2026-11-12T07:12:35.786141+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-10"
+      "latest_published": "2026-11-11"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1171,9 +1180,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-07 - The Great Collision Between Politics and AI  309.md",
           "processed_at": "2026-11-08T07:26:20.042274+00:00",
           "status": "completed"
+        },
+        "2594c8e2-ddd3-11f1-9046-17c4c55407a0": {
+          "title": "Can Jensen Huang remain CEO? Inside NVIDIA’s next steps| MOONSHOTS #310",
+          "published": "2026-11-11",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS4716006909.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-11 - Can Jensen Huang remain CEO Inside NVIDIA’s next steps MOONSHOTS 310.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-11 - Can Jensen Huang remain CEO Inside NVIDIA’s next steps MOONSHOTS 310.md",
+          "processed_at": "2026-11-12T07:31:44.175890+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-07"
+      "latest_published": "2026-11-11"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
