@@ -33,24 +33,26 @@ echo.>> "%LOG%"
 echo [%date% %time%] Resetting stale Tailscale serve/funnel config >> "%LOG%"
 tailscale serve reset >> "%LOG%" 2>&1
 tailscale funnel reset >> "%LOG%" 2>&1
-echo [%date% %time%] Starting Tailscale Funnel on port 3838 (background) >> "%LOG%"
-tailscale funnel --bg 3838 >> "%LOG%" 2>&1
+:: Serve, not Funnel: the app is reachable from the tailnet only, never the
+:: public internet.
+echo [%date% %time%] Starting Tailscale Serve on port 3838 in the background >> "%LOG%"
+tailscale serve --bg 3838 >> "%LOG%" 2>&1
 if errorlevel 1 (
-	echo [%date% %time%] WARNING: Tailscale Funnel failed to start >> "%LOG%"
+	echo [%date% %time%] WARNING: Tailscale Serve failed to start >> "%LOG%"
 ) else (
-	echo [%date% %time%] Tailscale Funnel active >> "%LOG%"
+	echo [%date% %time%] Tailscale Serve active >> "%LOG%"
 )
 
 echo [%date% %time%] Starting Remote Skills API from "%ROOT%" >> "%LOG%"
 if defined CLAUDE_PATH echo [%date% %time%] CLAUDE_PATH="%CLAUDE_PATH%" >> "%LOG%"
 
 :launch
-echo [%date% %time%] Re-enabling Tailscale Funnel on port 3838 >> "%LOG%"
-tailscale funnel --bg 3838 >> "%LOG%" 2>&1
+echo [%date% %time%] Re-enabling Tailscale Serve on port 3838 >> "%LOG%"
+tailscale serve --bg 3838 >> "%LOG%" 2>&1
 if errorlevel 1 (
-	echo [%date% %time%] WARNING: Tailscale Funnel failed to re-enable >> "%LOG%"
+	echo [%date% %time%] WARNING: Tailscale Serve failed to re-enable >> "%LOG%"
 ) else (
-	echo [%date% %time%] Tailscale Funnel active >> "%LOG%"
+	echo [%date% %time%] Tailscale Serve active >> "%LOG%"
 )
 node ".github\skills\remote-skills-api\server.js" >> "%LOG%" 2>&1
 set "EXITCODE=%ERRORLEVEL%"

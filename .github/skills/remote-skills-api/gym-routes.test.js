@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('child_process');
 const fs = require('fs');
+const http = require('http');
 const os = require('os');
 const path = require('path');
 
@@ -10,6 +11,8 @@ const { localDateString } = require('./gym-store');
 const SECRET = 'test-secret-for-gym-routes';
 const PORT = 3947;
 const BASE = `http://127.0.0.1:${PORT}`;
+const TAILSCALE_HOST = 'gym.example.test';
+const TAILSCALE_LOGIN = 'athlete@example.test';
 
 function seedDataRoot() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-routes-'));
@@ -69,7 +72,7 @@ let dataRoot;
 test.before(async () => {
   dataRoot = seedDataRoot();
   server = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
-    env: { ...process.env, API_SECRET: SECRET, SKILLS_PORT: String(PORT), GYM_DATA_ROOT: dataRoot, GYM_LIBRARY_PATH: path.join(dataRoot, 'exercises.json'), GYM_ASSESSMENT_DISABLED: '1' },
+    env: { ...process.env, API_SECRET: SECRET, SKILLS_PORT: String(PORT), GYM_DATA_ROOT: dataRoot, GYM_LIBRARY_PATH: path.join(dataRoot, 'exercises.json'), GYM_ASSESSMENT_DISABLED: '1', TAILSCALE_HOST, TAILSCALE_ALLOWED_LOGINS: TAILSCALE_LOGIN },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const deadline = Date.now() + 20000;
@@ -100,6 +103,28 @@ test('profiles reports the app-wide weight unit, kg when none is set', async () 
 test('gym routes require the bearer token', async () => {
   const res = await fetch(`${BASE}/api/gym/profiles`);
   assert.equal(res.status, 401);
+});
+
+// A request the way Tailscale Serve hands it over: http.request, because
+// fetch will not send a Host header of the caller's choosing.
+function viaTailscale(headers) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: PORT, path: '/api/status', headers }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on('error', reject);
+  });
+}
+
+test('a listed Tailscale account is signed in with no key, and only from our own page', async () => {
+  const ours = { Host: TAILSCALE_HOST, 'Tailscale-User-Login': TAILSCALE_LOGIN, 'Sec-Fetch-Site': 'same-origin' };
+  assert.equal(await viaTailscale(ours), 200, 'the listed account gets in');
+  assert.equal(await viaTailscale({ ...ours, 'Tailscale-User-Login': 'stranger@example.test' }), 401, 'an unlisted account does not');
+  assert.equal(await viaTailscale({ ...ours, 'Sec-Fetch-Site': 'cross-site' }), 401, 'another site cannot ride on the sign-in');
+  assert.equal(await viaTailscale({ ...ours, Host: 'rebound.example.test' }), 401, 'a rebound host name is not believed');
+  const noFetchSite = { Host: TAILSCALE_HOST, 'Tailscale-User-Login': TAILSCALE_LOGIN };
+  assert.equal(await viaTailscale(noFetchSite), 401, 'no sign of our own page, no sign-in');
+  assert.equal(await viaTailscale({ ...noFetchSite, Origin: `https://${TAILSCALE_HOST}` }), 200, 'an older browser is known by its Origin');
 });
 
 test('profiles places each athlete by the sessions they have done, not the calendar', async () => {

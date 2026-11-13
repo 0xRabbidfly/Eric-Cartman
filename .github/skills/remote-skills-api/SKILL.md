@@ -42,11 +42,12 @@ npm install
 # 2. Start the server
 npm start
 
-# 3. Get your Tailscale IP
-tailscale ip -4
+# 3. Publish it to your tailnet over HTTPS (start-service.bat does this)
+tailscale serve --bg 3838
 
-# 4. Open on phone: http://<tailscale-ip>:3838
-#    Or with token: http://<tailscale-ip>:3838?token=YOUR_API_SECRET
+# 4. Open on phone: https://<pc-name>.<tailnet>.ts.net
+#    The server listens on 127.0.0.1 only, so http://<tailscale-ip>:3838
+#    does not answer. Tailscale Serve is the only way in.
 ```
 
 ## Survive Reboots
@@ -202,6 +203,10 @@ regenerating a week never drops it.
 |----------|---------|-------------|
 | `API_SECRET` | (required) | Bearer token for auth |
 | `SKILLS_PORT` | `3838` | Server port |
+| `SKILLS_HOST` | `127.0.0.1` | Listen address. Loopback only, because Tailscale Serve proxies to it. `0.0.0.0` opens the port to the LAN |
+| `TAILSCALE_HOST` | (unset) | This machine's Tailscale name, e.g. `my-pc.tailnet.ts.net`. Needed for Tailscale sign-in |
+| `TAILSCALE_ALLOWED_LOGINS` | (unset) | Comma-separated Tailscale accounts that are signed in with no key, e.g. `me@example.com,partner@example.com`. Unset turns Tailscale sign-in off |
+| `CORS_ORIGINS` | (unset) | Comma-separated origins allowed to call the API from a browser. The UI needs none |
 | `CLAUDE_PATH` | `claude` | Path to Claude CLI binary |
 | `CLAUDE_MODEL` | `sonnet` | Model for Claude CLI |
 | `SESSION_CONTEXT_TTL_HOURS` | `2` | Max age for reusable chat history within the same skill scope |
@@ -221,7 +226,10 @@ regenerating a week never drops it.
 ## Security
 
 - **Token auth (default)**: Header-only `Authorization: Bearer <API_SECRET>`
-- **Tailscale**: Network-level encryption + identity. Not exposed to public internet.
+- **Tailscale Serve, not Funnel**: `start-service.bat` runs `tailscale serve --bg 3838`, which publishes the app to the tailnet only. Funnel would put it on the public internet, where the key is all that stands between a stranger and a Claude CLI that runs with permissions bypassed. Do not turn Funnel on for this port.
+- **Loopback only**: the server listens on `127.0.0.1`, so the LAN and the bare Tailscale IP cannot reach port 3838. Only Tailscale Serve, on this machine, can.
+- **Tailscale sign-in**: Tailscale Serve stamps each request with the signed-in account (`Tailscale-User-Login`) and overwrites any copy the client sent. An account in `TAILSCALE_ALLOWED_LOGINS` is let in with no key, link or cookie. The header is believed only when the request came over loopback, names `TAILSCALE_HOST`, and was sent by the app's own page (`Sec-Fetch-Site: same-origin`, or a matching `Origin` from an older browser). Tailscale signs in every request a device makes, including one another website makes the browser send, so anything cross-site falls back to the key, link or cookie. To let someone outside the tailnet in, share the machine with their Tailscale account and add that account to the list.
+- **No cross-origin access**: CORS is off unless `CORS_ORIGINS` names an origin, so a page open in a browser on this PC cannot call `http://localhost:3838` with an `Authorization` header.
 - **Remembered sign-in**: any request with the right key also sets `skills_auth`, an HttpOnly, `SameSite=Strict` cookie that lasts 400 days and is refreshed on use. It holds an HMAC of the secret, not the secret, so rotating `API_SECRET` signs every device out. The page tries the cookie before asking for the key, so a device whose localStorage was wiped (common on iOS) doesn't have to type it again. `POST /api/auth/logout` clears it.
 - **URL token bootstrap**: `?token=` in the UI is only for saving token to localStorage on that device; API query-token auth is disabled by default.
 - **Optional compatibility mode**: Set `ALLOW_QUERY_TOKEN=true` only if you intentionally need API query-token auth.
@@ -229,7 +237,7 @@ regenerating a week never drops it.
 ## Phone Setup (One-Time)
 
 1. Install Tailscale on your phone
-2. Open `http://<pc-tailscale-ip>:3838?token=YOUR_API_SECRET` once on a new device (optional)
+2. Open `https://<pc-name>.<tailnet>.ts.net`. An account listed in `TAILSCALE_ALLOWED_LOGINS` is signed in by Tailscale and never sees the key prompt. Anyone else adds `?token=YOUR_API_SECRET` once on a new device
 3. Token is saved to localStorage and the device gets a sign-in cookie, so it isn't asked again. Bookmark the page
 4. Use **Settings → API token** anytime to update the token on that device
 5. Add to Home Screen for app-like experience (iOS: Share → Add to Home Screen)
@@ -338,14 +346,14 @@ process restart instead of a skill registry reload.
 
 ```powershell
 $headers = @{ Authorization = "Bearer $env:API_SECRET" }
-Invoke-RestMethod -Method Post -Uri "http://<tailscale-ip>:3838/api/admin/restart" -Headers $headers
+Invoke-RestMethod -Method Post -Uri "http://localhost:3838/api/admin/restart" -Headers $headers
 ```
 
 If a Claude request is still running, the endpoint returns `409` unless you force it:
 
 ```powershell
 $headers = @{ Authorization = "Bearer $env:API_SECRET"; 'Content-Type' = 'application/json' }
-Invoke-RestMethod -Method Post -Uri "http://<tailscale-ip>:3838/api/admin/restart" -Headers $headers -Body '{"force":true}'
+Invoke-RestMethod -Method Post -Uri "http://localhost:3838/api/admin/restart" -Headers $headers -Body '{"force":true}'
 ```
 
 ## Related Skills

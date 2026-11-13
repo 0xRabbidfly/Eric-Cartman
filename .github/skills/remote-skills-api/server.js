@@ -11,7 +11,7 @@
  *   - Request queue prevents concurrent Claude processes
  *   - Token auth via API_SECRET in .env
  *   - SSE streaming for real-time responses
- *   - Binds 0.0.0.0 — reachable over Tailscale
+ *   - Binds 127.0.0.1 — reached through Tailscale Serve, never the LAN
  */
 
 require('dotenv').config({ path: require('path').join(__dirname, '../../../.env') });
@@ -37,6 +37,24 @@ const API_SECRET  = process.env.API_SECRET || (() => {
 })();
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'sonnet';
 const ALLOW_QUERY_TOKEN = (process.env.ALLOW_QUERY_TOKEN || '').toLowerCase() === 'true';
+
+// Listen address. Loopback only: Tailscale Serve proxies to 127.0.0.1, so
+// nothing on the LAN has a reason to reach this port directly.
+const HOST = process.env.SKILLS_HOST || '127.0.0.1';
+
+// Tailscale sign-in: accounts let in on Tailscale's word, with no key, link
+// or cookie. Tailscale Serve stamps every request it proxies with the
+// signed-in account (Tailscale-User-Login) and overwrites any copy of that
+// header the client sent. TAILSCALE_HOST is this machine's Tailscale name,
+// e.g. my-pc.tailnet.ts.net. Either one unset turns this off.
+const TAILSCALE_LOGINS = new Set((process.env.TAILSCALE_ALLOWED_LOGINS || '')
+  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
+const TAILSCALE_HOST = (process.env.TAILSCALE_HOST || '').trim().toLowerCase();
+
+// Other origins allowed to call the API from a browser (comma-separated).
+// The UI is served from this origin, so by default there are none.
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || '')
+  .split(',').map((s) => s.trim()).filter(Boolean);
 const RESTART_EXIT_CODE = process.env.RESTART_EXIT_CODE
   ? parseInt(process.env.RESTART_EXIT_CODE, 10)
   : 75;
@@ -405,7 +423,10 @@ for (const [name, s] of skillRegistry) {
 // ---------------------------------------------------------------------------
 
 const app = express();
-app.use(cors());
+// No cross-origin access unless CORS_ORIGINS names it. A refused preflight is
+// what stops a page open in a browser on this PC from calling
+// http://localhost:3838 with headers of its choosing.
+app.use(cors({ origin: CORS_ORIGINS.length ? CORS_ORIGINS : false }));
 app.use(express.json());
 
 // Auth middleware
@@ -432,7 +453,38 @@ function authCookieOptions(req, maxAge) {
   return { httpOnly: true, sameSite: 'strict', secure: https, path: '/', maxAge };
 }
 
+// The Tailscale account behind a request, or '' when there is none to trust.
+// The header is believed only when all of this holds:
+//   - the request came over loopback, which is how Tailscale Serve proxies;
+//   - it names this machine's Tailscale host, so a page that reaches the port
+//     by DNS rebinding (it arrives under its own host name) is not believed;
+//   - our own page sent it. Tailscale signs in every request from a device,
+//     including one another website makes the browser send, so a cross-site
+//     request has to fall back to a key, link or cookie.
+const isLoopback = (addr) => addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+
+function fromOwnPage(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site) return site === 'same-origin';
+  // Browsers too old to send Sec-Fetch-Site still send Origin on a POST.
+  return String(req.headers.origin || '').toLowerCase() === `https://${TAILSCALE_HOST}`;
+}
+
+function tailscaleLogin(req) {
+  if (!TAILSCALE_LOGINS.size || !TAILSCALE_HOST) return '';
+  if (!isLoopback(req.socket.remoteAddress)) return '';
+  const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  if (host !== TAILSCALE_HOST || !fromOwnPage(req)) return '';
+  const login = String(req.headers['tailscale-user-login'] || '').toLowerCase();
+  return TAILSCALE_LOGINS.has(login) ? login : '';
+}
+
 function auth(req, res, next) {
+  const login = tailscaleLogin(req);
+  if (login) {
+    req.authUser = login;
+    return next();
+  }
   const headerToken = (req.headers.authorization || '').replace('Bearer ', '');
   const queryToken = ALLOW_QUERY_TOKEN
     ? req.query.token?.replace('Bearer ', '')
@@ -1718,7 +1770,7 @@ app.get('/', (req, res) => {
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
-serverHandle = app.listen(PORT, '0.0.0.0', () => {
+serverHandle = app.listen(PORT, HOST, () => {
   // Disable Node.js default request timeout (300s) — Claude handles its own timeout
   serverHandle.timeout = 0;
   serverHandle.requestTimeout = 0;
@@ -1728,8 +1780,10 @@ serverHandle = app.listen(PORT, '0.0.0.0', () => {
   console.log('');
   console.log(`🚀  Remote Skills API running on port ${PORT}`);
   console.log(`📍  Local:     http://localhost:${PORT}`);
-  console.log(`📱  Tailscale: http://<your-tailscale-ip>:${PORT}`);
+  console.log(`📱  Tailscale: ${TAILSCALE_HOST ? `https://${TAILSCALE_HOST}` : 'tailscale serve --bg ' + PORT}`);
+  console.log(`🔌  Listening: ${HOST}`);
   console.log(`🔐  Auth:      API_SECRET ${API_SECRET ? '✅' : '❌ MISSING'}`);
+  console.log(`👤  Tailscale sign-in: ${TAILSCALE_LOGINS.size && TAILSCALE_HOST ? [...TAILSCALE_LOGINS].join(', ') : 'OFF'}`);
   console.log(`🛡️  Query auth: ${ALLOW_QUERY_TOKEN ? 'ENABLED' : 'DISABLED (header-only)'}`);
   console.log(`🤖  Model:     ${CLAUDE_MODEL}`);
   console.log(`📦  Skills:    ${skillRegistry.size} discovered`);
