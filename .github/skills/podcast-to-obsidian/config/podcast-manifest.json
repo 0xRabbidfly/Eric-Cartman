@@ -686,9 +686,18 @@
           "note_path": "Podcasts/Limitless/2026-11-11 - Anthropic Is Hiding Its Best AI Fable 5.2 and the IPO.md",
           "processed_at": "2026-11-12T07:12:35.786141+00:00",
           "status": "completed"
+        },
+        "59986345-dd5e-46d0-8386-460673df6e08": {
+          "title": "Nvidia Prepares to Oust Jensen Huang: What a Second Affair Means for the AI Economy",
+          "published": "2026-11-12",
+          "audio_url": "https://media.transistor.fm/967e18ef/6480c2bc.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-12 - Nvidia Prepares to Oust Jensen Huang What a Second Affair Means for the AI Economy.md",
+          "note_path": "Podcasts/Limitless/2026-11-12 - Nvidia Prepares to Oust Jensen Huang What a Second Affair Means for the AI Economy.md",
+          "processed_at": "2026-11-13T07:13:03.008068+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-11"
+      "latest_published": "2026-11-12"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1575,9 +1584,18 @@
           "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-11-05 - Tokenization, Agentic Trading, Harmonic Robinhood's Mission to Expand Ownership with CEO Vlad Tenev.md",
           "processed_at": "2026-11-07T07:18:44.522013+00:00",
           "status": "completed"
+        },
+        "c9a0c39e-de2a-11f1-9237-d39059052d4c": {
+          "title": "Powering AI-Driven Drug Discovery with President of Isomorphic Labs Max Jaderberg",
+          "published": "2026-11-12",
+          "audio_url": "https://traffic.megaphone.fm/PDP6854771088.mp3",
+          "transcript_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/transcripts/2026-11-12 - Powering AI-Driven Drug Discovery with President of Isomorphic Labs Max Jaderberg.md",
+          "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-11-12 - Powering AI-Driven Drug Discovery with President of Isomorphic Labs Max Jaderberg.md",
+          "processed_at": "2026-11-13T07:20:11.355713+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-05"
+      "latest_published": "2026-11-12"
     },
     "cgi-conversations": {
       "name": "CGI Conversations",
