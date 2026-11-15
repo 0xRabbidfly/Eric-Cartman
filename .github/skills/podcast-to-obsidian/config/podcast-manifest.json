@@ -695,9 +695,18 @@
           "note_path": "Podcasts/Limitless/2026-11-12 - Nvidia Prepares to Oust Jensen Huang What a Second Affair Means for the AI Economy.md",
           "processed_at": "2026-11-13T07:13:03.008068+00:00",
           "status": "completed"
+        },
+        "ac70a0e3-16a3-41f3-a855-48a186d3bfec": {
+          "title": "AI 2027 Was Too Late: The Forecasters Now Expect a Superhuman AI Researcher Next Year",
+          "published": "2026-11-13",
+          "audio_url": "https://media.transistor.fm/ec5ec73c/83ea14b2.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-13 - AI 2027 Was Too Late The Forecasters Now Expect a Superhuman AI Researcher Next Year.md",
+          "note_path": "Podcasts/Limitless/2026-11-13 - AI 2027 Was Too Late The Forecasters Now Expect a Superhuman AI Researcher Next Year.md",
+          "processed_at": "2026-11-15T07:11:09.741545+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-12"
+      "latest_published": "2026-11-13"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1198,9 +1207,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-11 - Can Jensen Huang remain CEO Inside NVIDIA’s next steps MOONSHOTS 310.md",
           "processed_at": "2026-11-12T07:31:44.175890+00:00",
           "status": "completed"
+        },
+        "7d16d8d4-dfb4-11f1-86ed-d365f2f0850d": {
+          "title": "Jensen’s Departure, NVIDIA’s succession plan, AI doomer response, and Demis talks RSI | MOONSHOTS #311 (recorded live)",
+          "published": "2026-11-14",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS2480478304.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-14 - Jensen’s Departure, NVIDIA’s succession plan, AI doomer response, and Demis talks RSI  MOONSHOTS 311 (recorded live).md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-14 - Jensen’s Departure, NVIDIA’s succession plan, AI doomer response, and Demis talks RSI  MOONSHOTS 311 (recorded live).md",
+          "processed_at": "2026-11-15T07:29:20.007821+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-11"
+      "latest_published": "2026-11-14"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
