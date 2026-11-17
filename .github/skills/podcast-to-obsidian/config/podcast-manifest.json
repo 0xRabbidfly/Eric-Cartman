@@ -704,9 +704,18 @@
           "note_path": "Podcasts/Limitless/2026-11-13 - AI 2027 Was Too Late The Forecasters Now Expect a Superhuman AI Researcher Next Year.md",
           "processed_at": "2026-11-15T07:11:09.741545+00:00",
           "status": "completed"
+        },
+        "81ddc6ec-dfb5-403c-820a-f5105e129181": {
+          "title": "Nobody Can Replace Jensen Huang: What Nvidia's Exit Means for AI, Your 401(k) and China",
+          "published": "2026-11-16",
+          "audio_url": "https://media.transistor.fm/bf9c3256/18489b05.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-16 - Nobody Can Replace Jensen Huang What Nvidia's Exit Means for AI, Your 401(k) and China.md",
+          "note_path": "Podcasts/Limitless/2026-11-16 - Nobody Can Replace Jensen Huang What Nvidia's Exit Means for AI, Your 401(k) and China.md",
+          "processed_at": "2026-11-17T07:12:33.980812+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-13"
+      "latest_published": "2026-11-16"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1216,9 +1225,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-14 - Jensen’s Departure, NVIDIA’s succession plan, AI doomer response, and Demis talks RSI  MOONSHOTS 311 (recorded live).md",
           "processed_at": "2026-11-15T07:29:20.007821+00:00",
           "status": "completed"
+        },
+        "c5a36ef4-e05f-11f1-84ed-0352f0581c72": {
+          "title": "How Figure AI Is Outcompeting China and Tesla in Robotics | Robotic Deep-Dive w/ Brett Adcock",
+          "published": "2026-11-16",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS3608776417.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-16 - How Figure AI Is Outcompeting China and Tesla in Robotics  Robotic Deep-Dive w Brett Adcock.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-16 - How Figure AI Is Outcompeting China and Tesla in Robotics  Robotic Deep-Dive w Brett Adcock.md",
+          "processed_at": "2026-11-17T07:36:06.137521+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-14"
+      "latest_published": "2026-11-16"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
