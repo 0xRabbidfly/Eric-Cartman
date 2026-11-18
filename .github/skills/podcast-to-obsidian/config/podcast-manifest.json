@@ -713,9 +713,27 @@
           "note_path": "Podcasts/Limitless/2026-11-16 - Nobody Can Replace Jensen Huang What Nvidia's Exit Means for AI, Your 401(k) and China.md",
           "processed_at": "2026-11-17T07:12:33.980812+00:00",
           "status": "completed"
+        },
+        "e04c862d-6e90-4de5-9c90-4f215eb2dbcf": {
+          "title": "Was AI Behind the Critical Infrastructure Outages?",
+          "published": "2026-11-17",
+          "audio_url": "https://media.transistor.fm/d7736e42/db8ca377.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-17 - Was AI Behind the Critical Infrastructure Outages.md",
+          "note_path": "Podcasts/Limitless/2026-11-17 - Was AI Behind the Critical Infrastructure Outages.md",
+          "processed_at": "2026-11-18T07:16:54.378461+00:00",
+          "status": "completed"
+        },
+        "54639f0f-d029-4344-ada5-9719e726f280": {
+          "title": "SpaceX Caught Starship Mid-Air: Why the First Ship Catch Matters for AI, Starlink and Elon's Master Plan",
+          "published": "2026-11-17",
+          "audio_url": "https://media.transistor.fm/62d2b25e/5961a578.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-17 - SpaceX Caught Starship Mid-Air Why the First Ship Catch Matters for AI, Starlink and Elon's Master Plan.md",
+          "note_path": "Podcasts/Limitless/2026-11-17 - SpaceX Caught Starship Mid-Air Why the First Ship Catch Matters for AI, Starlink and Elon's Master Plan.md",
+          "processed_at": "2026-11-18T07:16:54.406897+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-16"
+      "latest_published": "2026-11-17"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
