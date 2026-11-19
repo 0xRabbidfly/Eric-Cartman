@@ -1,6 +1,6 @@
 {
   "_comment": "Domain vocabulary for transcription. 'initial_prompt' primes Whisper toward correct spellings (prevention). 'corrections' are applied to the finished transcript (cure). Keep corrections PHRASE-SCOPED: single common words like 'opioid' or 'England' must never be replaced bare, because they have legitimate uses.",
-  "initial_prompt": "A technology podcast discussing AI research and industry news. Recurring names and terms: Peter Diamandis, Dave Blundin, Salim Ismail, Alex Wissner-Gross, Ramin Hasani, Liquid AI, Mira Murati, Thinking Machines Lab, Demis Hassabis, DeepMind, Sam Altman, Elon Musk, Alex Karp, Palantir, Andrej Karpathy, Daniela Rus, MIT CSAIL, Anthropic, OpenAI, Nvidia, Anduril, Palmer Luckey, Ion Stoica, Aaron Levie, Qasar Younis, Scott Bessent, Michael Kratsios, Unitree, Delangue, Vera Rubin. Technical terms: open-weight models, mixture of experts, fine-tuning, reinforcement fine-tuning, RFT, recursive self-improvement, Chinchilla scaling laws, quantization, ternary quantization, transformer architecture, state space models, Mamba, liquid neural networks, C. elegans, small language models, SLM, AGI, ASI, longevity escape velocity. Also recurring: Emad Mostaque, Jensen Huang, Mark Zuckerberg, Geoffrey Hinton, Dario Amodei, Alvin Graylin, Sam Rodriques, Edison Scientific, FutureHouse, Jennifer Doudna, George Church, Aubrey de Grey, Peter Thiel, Yann LeCun, Boris Power, Nick Bostrom, DriveBench, Meta Muse, HBM, decel, p-doom, defensive co-scaling, array-associated reverse transcriptase, cell digital twins, HealthSpan XPRIZE. Also recurring on Moonshots Live: Cathie Wood, ARK Invest, Logan Kilpatrick, Mark Pincus, Build with Gemini XPRIZE, Nikhil Chandhok, Circle, USDC, Arc blockchain, GENIUS Act, Tasha Keeney, tokenization, multiomics, Kevin Warsh, Astro Teller, Edward Teller, X the Moonshot Factory, Stewart Brand, pace layers, Waymo, Google Brain, Andrew Ng, Jeff Dean, techno-economics, monkey and pedestal, Erdos problems. Also recurring on Limitless / In The Loop: Ejaaz, John Ternus, Alexandr Wang, Noam Shazeer, Ethan Mollick, Justine Moore, Andrew Curran, Dwarkesh Patel, Opaque Systems, MuseSpark, Gemini Argon, GDPVal, Codex, Kardashev scale, cold-gas thrusters, Claude Cowork, Claude Duet, Claude Code, Krishna Rao, Patrick O'Shaughnessy, Nic Carter, Chamath Palihapitiya, SemiAnalysis, OpenRouter, Nscale, Lambda Labs, Broadcom, net revenue retention, NRR, S-1 filing, recursive self-improvement, RSI, Roko's Basilisk, jagged frontier, neocloud, toll booth, nothing burger. Also recurring on No Priors: Sarah Guo, Elad Gil, Dane Knecht, Cloudflare, George Kurtz, CrowdStrike, FoundStone, SafeMind, Red Tempest, Blue Solano, Nemotron, AIDR, Falcon Guardian, DGX Spark, Mac Studio, GLM, Qwen, ablated models, breakout time, vulnpocalypse, agent kiddies, Log4j, zero trust, x402, HTTP 402, pay-per-crawl, Cloudflare OS, the Codex, shadow AI, agent state, MCP. Also recurring: Raoul Pal, Andreas Steno, David Mattin.",
+  "initial_prompt": "A technology podcast discussing AI research and industry news. Recurring names and terms: Peter Diamandis, Dave Blundin, Salim Ismail, Alex Wissner-Gross, Ramin Hasani, Liquid AI, Mira Murati, Thinking Machines Lab, Demis Hassabis, DeepMind, Sam Altman, Elon Musk, Alex Karp, Palantir, Andrej Karpathy, Daniela Rus, MIT CSAIL, Anthropic, OpenAI, Nvidia, Anduril, Palmer Luckey, Ion Stoica, Aaron Levie, Qasar Younis, Scott Bessent, Michael Kratsios, Unitree, Delangue, Vera Rubin. Technical terms: open-weight models, mixture of experts, fine-tuning, reinforcement fine-tuning, RFT, recursive self-improvement, Chinchilla scaling laws, quantization, ternary quantization, transformer architecture, state space models, Mamba, liquid neural networks, C. elegans, small language models, SLM, AGI, ASI, longevity escape velocity. Also recurring: Emad Mostaque, Jensen Huang, Mark Zuckerberg, Geoffrey Hinton, Dario Amodei, Alvin Graylin, Sam Rodriques, Edison Scientific, FutureHouse, Jennifer Doudna, George Church, Aubrey de Grey, Peter Thiel, Yann LeCun, Boris Power, Nick Bostrom, DriveBench, Meta Muse, HBM, decel, p-doom, defensive co-scaling, array-associated reverse transcriptase, cell digital twins, HealthSpan XPRIZE. Also recurring on Moonshots Live: Cathie Wood, ARK Invest, Logan Kilpatrick, Mark Pincus, Build with Gemini XPRIZE, Nikhil Chandhok, Circle, USDC, Arc blockchain, GENIUS Act, Tasha Keeney, tokenization, multiomics, Kevin Warsh, Astro Teller, Edward Teller, X the Moonshot Factory, Stewart Brand, pace layers, Waymo, Google Brain, Andrew Ng, Jeff Dean, techno-economics, monkey and pedestal, Erdos problems. Also recurring on Limitless / In The Loop: Ejaaz, John Ternus, Alexandr Wang, Noam Shazeer, Ethan Mollick, Justine Moore, Andrew Curran, Dwarkesh Patel, Opaque Systems, MuseSpark, Gemini Argon, GDPVal, Codex, Kardashev scale, cold-gas thrusters, Claude Cowork, Claude Duet, Claude Code, Krishna Rao, Patrick O'Shaughnessy, Nic Carter, Chamath Palihapitiya, SemiAnalysis, OpenRouter, Nscale, Lambda Labs, Broadcom, net revenue retention, NRR, S-1 filing, recursive self-improvement, RSI, Roko's Basilisk, jagged frontier, neocloud, toll booth, nothing burger. Also recurring on No Priors: Sarah Guo, Elad Gil, Dane Knecht, Cloudflare, George Kurtz, CrowdStrike, FoundStone, SafeMind, Red Tempest, Blue Solano, Nemotron, AIDR, Falcon Guardian, DGX Spark, Mac Studio, GLM, Qwen, ablated models, breakout time, vulnpocalypse, agent kiddies, Log4j, zero trust, x402, HTTP 402, pay-per-crawl, Cloudflare OS, the Codex, shadow AI, agent state, MCP. Also recurring: Raoul Pal, Andreas Steno, David Mattin. Also recurring on Moonshots #309 and after: METR, Noam Brown, Philip Johnston, Brendan Larsen, Mount Taranaki, Jared Isaacman, Mike Saylor, MicroStrategy, Claude Shannon, Gemma, GLM, joules to GDP, Dyson swarm, sun-synchronous orbit, SSO, Kessler syndrome, Lagrange points, von Neumann probes, Breakthrough Starshot, reversible computing, looped transformers, right to compute, NSTM-6, Artemis Accords, Outer Space Treaty, Colossus. Also recurring on The Pragmatic Engineer: Gergely Orosz, Harjot Gill, CodeRabbit, Satya Nadella, Mark Russinovich, Scott Hanselman, Microsoft Foundry, MAI, Copilot Fusion, forward deployed engineers, FDE, SOC 2, TLA+, Lean, Effect, Bun, Netsil, FluxNinja, Rippling, hill climbing, deslop, janitorial agents, progressive rollouts, merge queue, decision engines, sovereign firm, open-weight models.",
   "corrections": {
     "opioid model": "open-weight model",
     "opioid models": "open-weight models",
@@ -166,7 +166,31 @@
     "Ramez Nam": "Ramez Naam",
     "Horodeki": "Horodecki",
     "David Matten": "David Mattin",
-    "David Mattan": "David Mattin"
+    "David Mattan": "David Mattin",
+    "Celia Mismel": "Salim Ismail",
+    "Wisner-Gross": "Wissner-Gross",
+    "Wiesner-Gross": "Wissner-Gross",
+    "Imad Moustak": "Emad Mostaque",
+    "Claude Fabel": "Claude Fable",
+    "Claude Faber": "Claude Fable",
+    "Fabel 5.2": "Fable 5.2",
+    "Faber 5.2": "Fable 5.2",
+    "golden sacks": "Goldman Sachs",
+    "M E T R": "METR",
+    "meter study": "METR study",
+    "the meter report": "the METR report",
+    "METER released": "METR released",
+    "when MEDO was coming out": "when Meta was coming out",
+    "Harjit Gill": "Harjot Gill",
+    "mark krasinovich": "Mark Russinovich",
+    "Mark Krasinovich": "Mark Russinovich",
+    "scott henselman": "Scott Hanselman",
+    "Scott Henselman": "Scott Hanselman",
+    "Forward the Floyd engineers": "Forward deployed engineers",
+    "forward the floyd engineers": "forward deployed engineers",
+    "sock to compliance": "SOC 2 compliance",
+    "link to Primatic": "link to The Pragmatic Engineer",
+    "perceptorships": "preceptorships"
   },
   "_risky_not_applied": {
     "_note": "Observed mistranscriptions that are NOT auto-corrected because the wrong form is also a legitimate word or the right form is uncertain. Fix these by hand or extend initial_prompt.",
@@ -190,7 +214,11 @@
     "Nick Carter / Nic Carter": "Same episode, credited for the Roko's Basilisk risk-factor meme. Resolved to Nic Carter (Castle Island Ventures) in the note, but not auto-corrected because Nick Carter is a real person in his own right.",
     "Iron / IREN": "2026-10-28 Limitless episode: Whisper rendered the neocloud IREN as 'Iron' (in 'Core, Weave, Nebius, and Iron'). Not auto-corrected because 'iron' is a common word. Resolve by hand or extend initial_prompt.",
     "Ben Lamb / Ben Lamm": "2026-10-28 Moonshots #306: Colossal CEO Ben Lamm rendered as 'Ben Lamb'. Not auto-corrected because Ben Lamb is also a real person; fixed by hand in the note and transcript.",
-    "Core, Weave / CoreWeave": "2026-10-28 Limitless episode: CoreWeave split into 'Core, Weave' mid-list. Comma-split phrases are not word-boundary matchable; fix by hand."
+    "Core, Weave / CoreWeave": "2026-10-28 Limitless episode: CoreWeave split into 'Core, Weave' mid-list. Comma-split phrases are not word-boundary matchable; fix by hand.",
+    "Astra": "2026-11-07 Moonshots #309: used twice as a frontier-model name ('running Claude or Astra', 'let's go to Astra and you just solved Navier-Stokes'). Could be Google's Project Astra, a hypothetical future model, or a garbled product name — left out of the note rather than guessed.",
+    "NSTM-6 / NATH policy": "2026-11-07 Moonshots #309: the White House synthetic DNA/RNA screening policy is read as 'NSTM-6' and introduced as 'the White House releases NATH policy'. Real-world it is most likely an NSPM (National Security Presidential Memorandum). Not auto-corrected because the number and series are unverified; the note uses the transcript's 'NSTM-6' verbatim.",
+    "Joe Quigley / Cooley": "Same episode: two one-off garbled interjections in the cold open and the Spain anecdote. No recoverable referent; ignored rather than guessed.",
+    "Harjit (bare)": "Whisper renders Harjot Gill (CodeRabbit CEO) as Harjit throughout; bare Harjit is a legitimate separate name, so only the full-name phrase is auto-corrected. initial_prompt priming handles the rest."
   },
   "_initial_prompt_caveat": "initial_prompt is a single global string currently tuned to the Moonshots/Diamandis show. It mis-primes unrelated content: an AI-agent-architecture clip produced 'LandGraph', 'Pydentic', 'landfuse' and 'clock code' because none of those terms were primed. If non-podcast clips become common, split initial_prompt per show/source rather than growing one list."
 }
