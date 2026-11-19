@@ -1424,9 +1424,27 @@
           "note_path": "Podcasts/The Pragmatic Engineer/2026-11-05 - Scaling Slack and GitHub with Maude Lemaire.md",
           "processed_at": "2026-11-06T07:25:32.530742+00:00",
           "status": "completed"
+        },
+        "substack:post:225268679": {
+          "title": "Software factories and code reviews with Harjot Gill",
+          "published": "2026-11-18",
+          "audio_url": "https://api.substack.com/feed/podcast/225268679/03e84b1a6e6cd8cba579e218d4fd9d1f.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-11-18 - Software factories and code reviews with Harjot Gill.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-11-18 - Software factories and code reviews with Harjot Gill.md",
+          "processed_at": "2026-11-19T07:39:28.351254+00:00",
+          "status": "completed"
+        },
+        "substack:post:225062889": {
+          "title": "Software engineering after code becomes cheap with Satya Nadella",
+          "published": "2026-11-16",
+          "audio_url": "https://api.substack.com/feed/podcast/225062889/de3ec785dc079b1f629f4720783cb429.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-11-16 - Software engineering after code becomes cheap with Satya Nadella.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-11-16 - Software engineering after code becomes cheap with Satya Nadella.md",
+          "processed_at": "2026-11-19T07:39:28.451758+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-05"
+      "latest_published": "2026-11-18"
     },
     "naval": {
       "name": "Naval",
