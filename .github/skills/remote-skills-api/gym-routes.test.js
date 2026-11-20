@@ -72,7 +72,7 @@ let dataRoot;
 test.before(async () => {
   dataRoot = seedDataRoot();
   server = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
-    env: { ...process.env, API_SECRET: SECRET, SKILLS_PORT: String(PORT), GYM_DATA_ROOT: dataRoot, GYM_LIBRARY_PATH: path.join(dataRoot, 'exercises.json'), GYM_ASSESSMENT_DISABLED: '1', TAILSCALE_HOST, TAILSCALE_ALLOWED_LOGINS: TAILSCALE_LOGIN },
+    env: { ...process.env, API_SECRET: SECRET, SKILLS_PORT: String(PORT), GYM_DATA_ROOT: dataRoot, GYM_LIBRARY_PATH: path.join(dataRoot, 'exercises.json'), GYM_ASSESSMENT_DISABLED: '1', DEVICE_TOKENS_PATH: path.join(dataRoot, 'device-tokens.json'), PUBLIC_URL: 'https://gym.example.test', TAILSCALE_HOST, TAILSCALE_ALLOWED_LOGINS: TAILSCALE_LOGIN },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const deadline = Date.now() + 20000;
@@ -370,4 +370,32 @@ test('a device that signed in once stays signed in through a long-lived cookie',
 
   const out = await fetch(`${BASE}/api/auth/logout`, { method: 'POST', headers: { Cookie: cookie } });
   assert.match(out.headers.get('set-cookie') || '', /skills_auth=;.*Max-Age=0/i, 'logout clears it');
+});
+
+test('a device link signs one device in with its own token, and removing it locks that device out', async () => {
+  const keyed = { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' };
+  const created = await fetch(`${BASE}/api/auth/devices`, { method: 'POST', headers: keyed, body: JSON.stringify({ name: 'Test phone' }) });
+  assert.equal(created.status, 200);
+  const link = await created.json();
+  assert.match(link.token, /^[A-Za-z0-9_-]{30,}$/);
+  assert.equal(link.url, `https://gym.example.test/#device=${link.token}`, 'the token rides in the fragment, never sent to a server');
+  const stored = fs.readFileSync(path.join(dataRoot, 'device-tokens.json'), 'utf8');
+  assert.equal(stored.includes(link.token), false, 'only a hash of the token is kept');
+
+  const asDevice = await fetch(`${BASE}/api/status`, { headers: { Authorization: `Bearer ${link.token}` } });
+  assert.equal(asDevice.status, 200, 'the link token works where the key would');
+  const cookie = (asDevice.headers.get('set-cookie') || '').split(';')[0];
+  assert.match(cookie, /^skills_auth=[0-9a-f]+\.[0-9a-f]{64}$/, 'a cookie tied to that device');
+  assert.equal((await fetch(`${BASE}/api/status`, { headers: { Cookie: cookie } })).status, 200);
+
+  const list = await (await fetch(`${BASE}/api/auth/devices`, { headers: { Authorization: `Bearer ${link.token}` } })).json();
+  const mine = list.devices.find((d) => d.id === link.id);
+  assert.equal(mine.name, 'Test phone');
+  assert.equal(mine.current, true, 'the list knows which device is asking');
+  assert.equal(list.devices.some((d) => 'hash' in d || 'token' in d), false, 'the list never shows a token');
+
+  const removed = await fetch(`${BASE}/api/auth/devices/${link.id}`, { method: 'DELETE', headers: keyed });
+  assert.equal(removed.status, 200);
+  assert.equal((await fetch(`${BASE}/api/status`, { headers: { Authorization: `Bearer ${link.token}` } })).status, 401, 'a removed link stops working');
+  assert.equal((await fetch(`${BASE}/api/status`, { headers: { Cookie: cookie } })).status, 401, 'and so does the cookie it set');
 });

@@ -213,6 +213,8 @@ regenerating a week never drops it.
 | `ALLOW_QUERY_TOKEN` | `false` | Allow `?token=` authentication on API routes (not recommended) |
 | `RESTART_EXIT_CODE` | `75` | Exit code that tells `start-service.bat` to relaunch the service |
 | `CLAUDE_TIMEOUT_MS` | `300000` | Kill Claude process after this many ms (0 = no timeout) |
+| `PUBLIC_URL` | (Tailscale name) | Origin that device sign-in links point at, e.g. the Funnel address. Unset, it is read from `tailscale status` |
+| `DEVICE_TOKENS_PATH` | `device-tokens.json` | Where the hashes of device sign-in links are kept (gitignored) |
 | `GYM_ASSESSMENT_DISABLED` | `false` | Set to `1`, `true` or `yes` to save finished gym sessions without running an assessment. The route tests set it so a test run can never spend a real model call. |
 
 ## Conversation Context Guards
@@ -231,6 +233,8 @@ regenerating a week never drops it.
 - **Tailscale sign-in**: Tailscale Serve stamps each request with the signed-in account (`Tailscale-User-Login`) and overwrites any copy the client sent. An account in `TAILSCALE_ALLOWED_LOGINS` is let in with no key, link or cookie. The header is believed only when the request came over loopback, names `TAILSCALE_HOST`, and was sent by the app's own page (`Sec-Fetch-Site: same-origin`, or a matching `Origin` from an older browser). Tailscale signs in every request a device makes, including one another website makes the browser send, so anything cross-site falls back to the key, link or cookie. To let someone outside the tailnet in, share the machine with their Tailscale account and add that account to the list.
 - **No cross-origin access**: CORS is off unless `CORS_ORIGINS` names an origin, so a page open in a browser on this PC cannot call `http://localhost:3838` with an `Authorization` header.
 - **Remembered sign-in**: any request with the right key also sets `skills_auth`, an HttpOnly, `SameSite=Strict` cookie that lasts 400 days and is refreshed on use. It holds an HMAC of the secret, not the secret, so rotating `API_SECRET` signs every device out. The page tries the cookie before asking for the key, so a device whose localStorage was wiped (common on iOS) doesn't have to type it again. `POST /api/auth/logout` clears it.
+- **Device links**: a link of the form `https://<host>/#device=<token>` signs one device in by itself every time it is opened, even where the browser keeps nothing (a private tab, a browser that clears site data, a chat app's in-app browser). The token rides in the URL fragment, which browsers never send to a server or in a Referer. The server keeps only its SHA-256 in `device-tokens.json` (gitignored, path overridable with `DEVICE_TOKENS_PATH`), each link can be removed on its own, and a device's cookie is tied to its link, so removing the link signs that device out too. Typing the key once in the app swaps it for that device's own link, puts the link in the address bar and suggests Add to Home Screen. **Settings → Sign-in links** lists the links with when each was last used, removes one, or makes one for another phone to open (Share or Copy). Links point at `PUBLIC_URL` when set, otherwise this machine's Tailscale (Funnel) name. At most 20 are kept; past that, the one unused the longest goes. API: `GET`/`POST /api/auth/devices`, `DELETE /api/auth/devices/:id`.
+- **Refused sign-ins are logged** as `[Auth] 401 <route> · <why> · <device kind>` in `server.log`, for example `no key, link or cookie · iPhone, an in-app browser`. Nothing secret is logged. When someone keeps being asked for the key, these lines say why.
 - **URL token bootstrap**: `?token=` in the UI is only for saving token to localStorage on that device; API query-token auth is disabled by default.
 - **Optional compatibility mode**: Set `ALLOW_QUERY_TOKEN=true` only if you intentionally need API query-token auth.
 
@@ -238,7 +242,7 @@ regenerating a week never drops it.
 
 1. Install Tailscale on your phone
 2. Open `https://<pc-name>.<tailnet>.ts.net`. An account listed in `TAILSCALE_ALLOWED_LOGINS` is signed in by Tailscale and never sees the key prompt. Anyone else adds `?token=YOUR_API_SECRET` once on a new device
-3. Token is saved to localStorage and the device gets a sign-in cookie, so it isn't asked again. Bookmark the page
+3. The app swaps the key for the device's own sign-in link and puts it in the address bar. Add that page to the Home Screen or bookmark it, and it signs in by itself from then on. For someone else's phone, make a link in **Settings → Sign-in links** and send it to them instead of the key
 4. Use **Settings → API token** anytime to update the token on that device
 5. Add to Home Screen for app-like experience (iOS: Share → Add to Home Screen)
 
@@ -301,6 +305,25 @@ old crowded header icon bar. The Gym tab appears only when gym data is present.
     straight into that set's rest. It chimes and flashes at zero (iPhones don't
     let a page vibrate, and the chime follows the silent switch). It runs on the
     wall clock, so a phone that slept shows the right time when it wakes
+  - A save that can't reach the PC (no signal, Tailscale dropped) is kept on
+    the phone and retried every few seconds, backing off to 30 s, and again
+    when the connection returns. One calm notice says so, and another says
+    when everything is saved. Closing the app doesn't lose it: the next time
+    that session is opened, the kept sets are sent. Finish says the same
+    thing instead of a bare "Load failed"
+  - Cards that share a block letter (both D cards, say) are a superset and
+    alternate their sets: the rest timer after A1 points to B1, after B1 to A2,
+    and the next-set marker follows the same order
+  - A timed hold (side plank, front plank) has a ▶ button per set instead of a
+    load box. Tapped as the hold starts, it counts the prescribed seconds down,
+    chimes, and fills in the seconds. A max hold (a test) counts up. Stop
+    records the seconds held so far, and ✕ cancels without recording
+  - **Big view** (the Aa Big view button on a session) shows one exercise, or
+    one superset, at a time, in large type with large boxes and buttons, in
+    black, white and yellow. The setting is remembered per athlete on that
+    device. Back and Next move between exercises, and finishing an exercise's
+    last set moves on by itself after a beat. The last step also shows the day
+    notes and Finish. "Normal view" switches back
   - Typing a load or rep count that differs from the card offers to copy it to
     the sets still blank ("Use 70 lb plates for sets 2–3?")
   - Finish first shows what will be recorded: sets that finish as the card,

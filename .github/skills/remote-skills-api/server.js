@@ -22,6 +22,7 @@ const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
 const fs      = require('fs');
+const crypto  = require('crypto');
 const { spawn, execSync } = require('child_process');
 const { createGymStore } = require('./gym-store');
 
@@ -423,6 +424,19 @@ for (const [name, s] of skillRegistry) {
 // ---------------------------------------------------------------------------
 
 const app = express();
+// One line per gym request, so a phone that says "Load failed" can be told
+// apart from one whose request never arrived. Aborted = the phone hung up.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/gym')) return next();
+  const t0 = Date.now();
+  const who = req.get('Tailscale-User-Login') || '-';
+  const len = req.get('Content-Length') || 0;
+  let done = false;
+  const line = s => console.log(`[Gym] ${new Date().toISOString()} ${req.method} ${req.originalUrl} ${s} ${Date.now() - t0}ms ${len}B ${who} ${req.get('Sec-Fetch-Site') || ''}`);
+  res.on('finish', () => { done = true; line(res.statusCode); });
+  res.on('close', () => { if (!done) line('aborted'); });
+  next();
+});
 // No cross-origin access unless CORS_ORIGINS names it. A refused preflight is
 // what stops a page open in a browser on this PC from calling
 // http://localhost:3838 with headers of its choosing.
@@ -438,7 +452,65 @@ app.use(express.json());
 // device out. SameSite=Strict keeps other sites from riding on it.
 const AUTH_COOKIE = 'skills_auth';
 const AUTH_COOKIE_MS = 400 * 24 * 60 * 60 * 1000;   // the longest browsers keep one
-const authCookieValue = () => require('crypto').createHmac('sha256', API_SECRET).update(AUTH_COOKIE).digest('hex');
+const hmac = (text) => crypto.createHmac('sha256', API_SECRET).update(text).digest('hex');
+const authCookieValue = () => hmac(AUTH_COOKIE);
+
+// Device links: a link that signs one device in by itself every time it is
+// opened, https://<host>/#device=<token>. It works where neither the saved key
+// nor the cookie survives (a private tab, a browser that clears site data, a
+// chat app's in-app browser), because the credential travels in the link. The
+// token sits in the URL fragment, which browsers never send to a server or in
+// a Referer. Only its SHA-256 is stored, each link can be removed on its own,
+// and the API secret itself never has to be typed on that device again.
+const DEVICE_TOKENS_PATH = process.env.DEVICE_TOKENS_PATH || path.join(__dirname, 'device-tokens.json');
+const DEVICE_LIMIT = 20;
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+let devices = [];
+try { devices = JSON.parse(fs.readFileSync(DEVICE_TOKENS_PATH, 'utf8')); } catch { devices = []; }
+
+function saveDevices() {
+  fs.writeFileSync(DEVICE_TOKENS_PATH, `${JSON.stringify(devices, null, 2)}\n`, 'utf8');
+}
+
+const deviceCookieValue = (id) => `${id}.${hmac(`device:${id}`)}`;
+
+function deviceFromToken(token) {
+  const hash = sha256(token);
+  return devices.find((d) => d.hash === hash) || null;
+}
+
+function deviceFromCookie(value) {
+  const [id, mac] = String(value).split('.');
+  if (!id || !mac || mac !== hmac(`device:${id}`)) return null;
+  return devices.find((d) => d.id === id) || null;
+}
+
+// Last used is for the device list, not for security, so it is written at
+// most hourly.
+function touchDevice(device) {
+  const now = Date.now();
+  if (device.lastUsedAt && now - Date.parse(device.lastUsedAt) < 60 * 60 * 1000) return;
+  device.lastUsedAt = new Date(now).toISOString();
+  try { saveDevices(); } catch { /* the list is a nicety */ }
+}
+
+// Why a request was turned away, with nothing secret in it: the kind of
+// device and browser is enough to tell a private tab from a chat app's
+// in-app browser from a mistyped key.
+function deviceKind(req) {
+  const ua = req.headers['user-agent'] || '';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'unknown device';
+  const browser = /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox'
+    : /EdgiOS|Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) ? 'Safari or Brave'
+    : /iPhone|iPad/.test(ua) ? 'an in-app browser' : 'another client';
+  return `${os}, ${browser}`;
+}
+
+function denied(req, res, why) {
+  console.log(`[Auth] 401 ${req.method} ${req.path} · ${why} · ${deviceKind(req)}`);
+  return res.status(401).json({ error: 'Unauthorized' });
+}
 
 function readCookie(req, name) {
   for (const part of (req.headers.cookie || '').split(';')) {
@@ -491,13 +563,27 @@ function auth(req, res, next) {
     : '';
   const token = headerToken || queryToken;
   if (token) {
-    if (token !== API_SECRET) return res.status(401).json({ error: 'Unauthorized' });
-    // Refreshed on every keyed request, so a device in use never ages out.
-    res.cookie(AUTH_COOKIE, authCookieValue(), authCookieOptions(req, AUTH_COOKIE_MS));
+    if (token === API_SECRET) {
+      // Refreshed on every keyed request, so a device in use never ages out.
+      res.cookie(AUTH_COOKIE, authCookieValue(), authCookieOptions(req, AUTH_COOKIE_MS));
+      return next();
+    }
+    const device = deviceFromToken(token);
+    if (!device) return denied(req, res, 'wrong key or a removed device link');
+    touchDevice(device);
+    req.authDevice = device.id;
+    res.cookie(AUTH_COOKIE, deviceCookieValue(device.id), authCookieOptions(req, AUTH_COOKIE_MS));
     return next();
   }
-  if (readCookie(req, AUTH_COOKIE) !== authCookieValue()) return res.status(401).json({ error: 'Unauthorized' });
-  next();
+  const cookie = readCookie(req, AUTH_COOKIE);
+  if (cookie && cookie === authCookieValue()) return next();
+  const device = cookie ? deviceFromCookie(cookie) : null;
+  if (device) {
+    touchDevice(device);
+    req.authDevice = device.id;
+    return next();
+  }
+  return denied(req, res, cookie ? 'a cookie that no longer matches' : 'no key, link or cookie');
 }
 
 // ---------------------------------------------------------------------------
@@ -1102,6 +1188,58 @@ function resolveChatRequest(message, selectedSkill, history = []) {
 // Signing out has to reach the cookie: the page cannot clear an HttpOnly one.
 app.post('/api/auth/logout', (req, res) => {
   res.cookie(AUTH_COOKIE, '', authCookieOptions(req, 0));
+  res.json({ ok: true });
+});
+
+// The origin a device link points at: PUBLIC_URL when set, else this
+// machine's Tailscale name (the Funnel address, reachable off the tailnet),
+// else however this request arrived. A link made on the tailnet IP would only
+// work for devices on the tailnet.
+let publicOrigin = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/$/, '') : null;
+function linkOrigin(req) {
+  if (publicOrigin) return publicOrigin;
+  try {
+    const status = JSON.parse(execSync('tailscale status --json', { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }));
+    const name = ((status.Self && status.Self.DNSName) || '').replace(/\.$/, '');
+    if (name) {
+      publicOrigin = `https://${name}`;
+      return publicOrigin;
+    }
+  } catch { /* no Tailscale here: fall back to how this request arrived */ }
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+// Device links: list, create, remove. The token is returned once, at
+// creation; only its hash is kept, and the list never shows it.
+app.get('/api/auth/devices', auth, (req, res) => {
+  res.json({
+    devices: devices.map(({ id, name, createdAt, lastUsedAt }) =>
+      ({ id, name, createdAt, lastUsedAt: lastUsedAt || null, current: id === req.authDevice })),
+  });
+});
+
+app.post('/api/auth/devices', auth, (req, res) => {
+  const name = String((req.body && req.body.name) || '').trim().slice(0, 60) || 'A device';
+  const token = crypto.randomBytes(24).toString('base64url');
+  const device = {
+    id: crypto.randomBytes(6).toString('hex'), name, hash: sha256(token),
+    createdAt: new Date().toISOString(), lastUsedAt: null,
+  };
+  devices.push(device);
+  // Past the limit, the links unused the longest go first.
+  if (devices.length > DEVICE_LIMIT) {
+    devices.sort((a, b) => Date.parse(b.lastUsedAt || b.createdAt) - Date.parse(a.lastUsedAt || a.createdAt));
+    devices = devices.slice(0, DEVICE_LIMIT);
+  }
+  saveDevices();
+  res.json({ id: device.id, name, token, url: `${linkOrigin(req)}/#device=${token}` });
+});
+
+app.delete('/api/auth/devices/:id', auth, (req, res) => {
+  const before = devices.length;
+  devices = devices.filter((d) => d.id !== req.params.id);
+  if (devices.length === before) return res.status(404).json({ error: 'No such device link.' });
+  saveDevices();
   res.json({ ok: true });
 });
 

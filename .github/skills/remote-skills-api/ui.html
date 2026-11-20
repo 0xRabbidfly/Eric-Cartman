@@ -1018,7 +1018,91 @@
       padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
       color: var(--text); font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap;
     }
+    .gym-timer.hold .gt-fillbar { background: #86efac; }
+    .gym-timer.hold .gt-k { color: #86efac; }
+    .gym-timer .gt-stop { border-color: #86efac66; background: #86efac14; color: #bbf7d0; font-weight: 700; }
+    .gym-setrow .sr-hold {
+      width: 100%; padding: 8px 4px; border-radius: 8px; border: 1px solid #86efac66; background: #86efac14;
+      color: #bbf7d0; font-size: 13px; font-weight: 700; font-family: inherit; white-space: nowrap; cursor: pointer;
+    }
     .gym-timer.ding { animation: gymDing .6s ease 3; }
+
+    /* ── Big view: one exercise at a time, large, high contrast ── */
+    .gym-bigtoggle {
+      flex-shrink: 0; padding: 6px 10px !important; border-radius: 8px; border: 1px solid var(--border) !important;
+      background: var(--surface) !important; font-size: 12.5px !important; font-weight: 700; font-family: inherit;
+    }
+    #viewGym:has(.gym-big) .view-head, #viewGym:has(.gym-big) .seg { display: none; }
+    #gymScroll:has(.gym-big) { background: #000; padding-bottom: 0; }
+    .gym-big {
+      --bg: #000; --surface: #000; --surface2: #161616; --border: #fff; --text: #fff; --text-dim: #f2f2f2;
+      --accent: #ffd60a; --accent-soft: #ffd60a2e; --success: #ffd60a;
+      background: #000; color: #fff; min-height: 100%; padding-top: 8px;
+    }
+    .gym-big .gym-back, .gym-big .gym-podcast, .gym-big .gym-locked-note, .gym-big .gym-warmup,
+    .gym-big .gw-sub, .gym-big .gym-progress .gp-count { display: none; }
+    .gym-big .gym-item:not(.big-on) { display: none; }
+    .gym-big .gym-notes, .gym-big .gym-finish { display: none; }
+    .gym-big.big-last .gym-notes, .gym-big.big-last .gym-finish { display: block; }
+    .gym-big .gym-notes { font-size: 19px; border: 2px solid #fff; background: #000; color: #fff; }
+    .gym-big .gym-finish { min-height: 64px; font-size: 22px; font-weight: 800; background: #ffd60a; color: #000; }
+    .gym-big .gym-weekbar { flex-direction: column; align-items: stretch; border: 2px solid #fff; background: #000; }
+    .gym-big .gym-weekbar .gw-title { font-size: 20px; }
+    .gym-big .gym-bigtoggle { min-height: 52px; font-size: 19px !important; border: 2px solid #fff !important; background: #000 !important; color: #fff; }
+    .gym-big .gym-item { border: 2px solid #fff; padding: 16px; }
+    .gym-big .gym-item + .gym-item.big-on { margin-top: 4px; }
+    .gym-big .gym-item .gi-head { align-items: center; }
+    .gym-big .gym-item .gi-block { font-size: 18px; color: #000; background: #ffd60a; padding: 2px 8px; }
+    .gym-big .gym-item .gi-name { font-size: 28px; font-weight: 800; line-height: 1.2; text-decoration: none; }
+    .gym-big .gi-fold { display: none; }
+    .gym-big .gym-item .gi-chips { gap: 8px; margin: 12px 0; }
+    .gym-big .gym-item .gi-chip { font-size: 20px; padding: 6px 10px; border: 1px solid #fff; background: #000; }
+    .gym-big .gym-item .gi-k { font-size: 14px; color: #ffd60a; }
+    .gym-big .gym-item .gi-line { font-size: 19px; line-height: 1.45; color: #fff; }
+    .gym-big .gym-setrow { grid-template-columns: 44px 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .gym-big .gym-setrow.head { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .gym-big .gym-setrow .sr-n { font-size: 22px; font-weight: 800; color: #fff; }
+    .gym-big .gym-setrow.next .sr-n { background: #ffd60a; color: #000; padding: 10px 0; }
+    .gym-big .gym-setrow input, .gym-big .gym-setrow .sr-hold, .gym-big .gym-setrow .sr-rpe {
+      min-height: 64px; font-size: 28px; font-weight: 700; border-width: 2px; border-radius: 12px;
+    }
+    .gym-big .gym-setrow input { border-color: #fff; background: #000; color: #fff; }
+    .gym-big .gym-setrow input::placeholder { color: #c8c8c8; }
+    .gym-big .gym-setrow input.filled { border-color: #ffd60a; background: #ffd60a24; }
+    .gym-big .gym-setrow .sr-rpe:not(.has):not(.rpe-on):not(.rpe-over):not(.rpe-under) { border-color: #fff; color: #fff; }
+    .gym-big .gym-setrow .sr-hold { font-size: 22px; }
+    .gym-big .gym-setrow .sr-total { font-size: 15px; color: #fff; }
+    .gym-big .gym-rpepick { padding-left: 0; gap: 10px; margin-bottom: 10px; }
+    .gym-big .gym-rpepick button { min-height: 60px; font-size: 26px; border: 2px solid #fff; background: #000; color: #fff; }
+    .gym-big .gym-rpepick button.current { background: #ffd60a; border-color: #ffd60a; color: #000; }
+    .gym-big .gym-rpepick button.clear { font-size: 17px; color: #fff; }
+    .gym-big .gym-pairrow .pr-text { font-size: 17px; color: #fff; }
+    .gym-big .gym-pairrow .pr-go { font-size: 18px; padding: 12px; }
+    .gym-big .gym-pairrow input { min-height: 52px; font-size: 18px; border: 2px solid #fff; background: #000; color: #fff; }
+    .gym-big .gym-pairrow input::placeholder { color: #c8c8c8; }
+    .gym-big .gym-pairrow .pr-text b, .gym-big .gym-pairrow .pr-arrow { color: #ffd60a; font-size: 12px; }
+    .gym-big .gym-pairrow .pr-go { border: 2px solid #fff; background: #000; color: #fff; }
+    .gym-big .gym-copy { font-size: 18px; border: 2px solid #ffd60a; background: #000; }
+    .gym-big .gym-copy button { font-size: 18px; padding: 12px 16px; }
+    .gym-big .gym-copy .apply { background: #ffd60a; color: #000; }
+    .gym-big .gym-progress .gp-bar { height: 8px; }
+    .gym-bignav {
+      position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px;
+      align-items: center; margin: 10px 0 0; padding: 12px 16px; background: #000; border-top: 2px solid #fff;
+    }
+    .gym-bignav button {
+      min-height: 64px; border-radius: 14px; border: 2px solid #fff; background: #000; color: #fff;
+      font-size: 22px; font-weight: 800; font-family: inherit; cursor: pointer;
+    }
+    .gym-bignav .bn-next { background: #ffd60a; border-color: #ffd60a; color: #000; }
+    .gym-bignav button:disabled { opacity: .3; }
+    .gym-bignav .bn-pos { min-width: 64px; text-align: center; font-size: 20px; font-weight: 800; color: #fff; }
+    .gym-timer.big { padding: 14px 16px 16px; background: #000; border-top: 2px solid #fff; }
+    .gym-timer.big .gt-k { font-size: 14px; }
+    .gym-timer.big .gt-time { font-size: 40px; color: #fff; min-width: 100px; }
+    .gym-timer.big .gt-what { font-size: 18px; color: #fff; }
+    .gym-timer.big button { font-size: 18px; padding: 14px 14px; border: 2px solid #fff; background: #000; color: #fff; }
+    .gym-timer.big .gt-fillbar { height: 6px; }
     .gym-timer.ding .gt-time { color: var(--success); }
     @keyframes gymDing { 50% { background: #22c55e33; } }
 
@@ -1049,6 +1133,24 @@
     .gym-spark .sk-dot { fill: var(--accent); }
     .gym-spark .sk-dot.last { fill: #a5b4fc; }
     .gym-statrow .sr-spark, .gym-trendrow .tr-spark { grid-column: 1 / -1; }
+    /* ── Sign-in links ── */
+    .dev-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .dev-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface2); border-radius: 8px; font-size: 13px; line-height: 1.4; }
+    .dev-row > div { flex: 1; min-width: 0; }
+    .dev-row span { color: var(--text-dim); font-size: 12px; }
+    .dev-row button {
+      padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border); background: none;
+      color: var(--danger); font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .dev-help { font-size: 12.5px; color: var(--text-dim); text-align: left; margin: 10px 0 0; line-height: 1.45; }
+    .dev-url {
+      width: 100%; margin-top: 10px; padding: 8px; font-size: 12px; font-family: ui-monospace, Menlo, monospace;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    }
+    .dev-share {
+      width: 100%; margin-top: 8px; padding: 9px; border-radius: 8px; border: 1px solid var(--accent);
+      background: var(--accent-soft); color: var(--text); font-weight: 600; font-family: inherit; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -1156,6 +1258,13 @@
             <div class="s-desc" id="tokenStatus">—</div>
           </div>
         </div>
+        <div class="settings-row" onclick="showDeviceLinks()">
+          <div class="s-icon">🔗</div>
+          <div>
+            <div class="s-label">Sign-in links</div>
+            <div class="s-desc">A link that signs a phone in by itself</div>
+          </div>
+        </div>
         <div class="settings-row" onclick="restartServer()">
           <div class="s-icon">🔁</div>
           <div>
@@ -1245,6 +1354,16 @@
       API_TOKEN = urlToken;
       localStorage.setItem('skills_api_token', urlToken);
       history.replaceState({}, '', location.pathname);
+    }
+    // A device link (https://<host>/#device=<token>) signs this device in by
+    // itself every time it is opened, even where the browser keeps nothing: a
+    // private tab, a chat app's in-app browser, cleared site data. The fragment
+    // never reaches a server or a Referer, and it stays in the address bar on
+    // purpose, so Add to Home Screen and bookmarks keep it.
+    const linkToken = new URLSearchParams(location.hash.slice(1)).get('device');
+    if (linkToken) {
+      API_TOKEN = linkToken;
+      try { localStorage.setItem('skills_api_token', linkToken); } catch { /* the link itself is enough */ }
     }
     if (!API_TOKEN) {
       promptForTokenOnLoad = true;
@@ -1351,10 +1470,132 @@
         if (!ok) throw new Error('Invalid token');
         localStorage.setItem('skills_api_token', candidate);
         showToast('API token updated on this device.', 'success');
+        await linkThisDevice();
       } catch {
         API_TOKEN = previous;
         showToast('Token invalid. Existing token was kept.', 'error', 4200);
       }
+    }
+
+    // Typing the key once turns this device into one with its own link: the
+    // key is swapped for the device's token, the address bar gets the link,
+    // and a page saved now (Home Screen or bookmark) signs in by itself, so the
+    // key never has to be typed on this device again.
+    async function linkThisDevice() {
+      let link;
+      try {
+        link = await api('/api/auth/devices', { method: 'POST', body: JSON.stringify({ name: deviceName() }) });
+      } catch { return; }   // the typed key still works here
+      API_TOKEN = link.token;
+      try { localStorage.setItem('skills_api_token', link.token); } catch { /* the link carries it */ }
+      history.replaceState(null, '', `${location.pathname}${location.search}#device=${link.token}`);
+      const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      if (standalone) return;   // a Home Screen app already keeps its sign-in
+      await showModal({
+        title: 'Never type the key again',
+        message: 'Add this page to your Home Screen now (Share, then Add to Home Screen), or bookmark it. '
+               + 'Opening it from there signs this phone in by itself, even if the browser forgets everything.',
+        confirmLabel: 'OK',
+        showCancel: false,
+      });
+    }
+
+    function deviceName() {
+      const ua = navigator.userAgent;
+      const kind = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone'
+        : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : 'Device';
+      return `${kind}, signed in ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
+    }
+
+    // Settings → Sign-in links: every device link, when it was last used,
+    // removing one, and making one for another phone to open.
+    async function showDeviceLinks() {
+      let list;
+      try { list = (await api('/api/auth/devices')).devices || []; }
+      catch (e) { showToast(`Could not load the links: ${e.message}`, 'error'); return; }
+      const when = iso => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      const rows = list.map(d => `
+        <div class="dev-row">
+          <div><b>${escHtml(d.name)}</b>${d.current ? ' · this device' : ''}<br>
+            <span>${d.lastUsedAt ? `Last used ${escHtml(when(d.lastUsedAt))}` : 'Not used yet'}</span></div>
+          <button type="button" onclick="removeDeviceLink('${escJsAttr(d.id)}', ${d.current ? 'true' : 'false'})">Remove</button>
+        </div>`).join('');
+      const res = await showModal({
+        title: 'Sign-in links',
+        html: compactHtml(`<div class="dev-list">${rows || '<p class="dev-help">No links yet.</p>'}</div>
+               <p class="dev-help">A link signs one phone in by itself. Make one, send it to that phone, open it there and add it to the Home Screen.</p>`),
+        confirmLabel: 'New link',
+        cancelLabel: 'Close',
+      });
+      if (res?.confirmed) await newDeviceLink();
+    }
+
+    // The modal text keeps whitespace (pre-wrap, for plain messages), so
+    // markup written across lines would show its indentation.
+    function compactHtml(html) {
+      return html.replace(/>\s+</g, '><').trim();
+    }
+
+    async function removeDeviceLink(id, current) {
+      closeModal({ confirmed: false, value: '' });
+      try {
+        await api(`/api/auth/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch (e) {
+        showToast(`Could not remove it: ${e.message}`, 'error');
+        return;
+      }
+      if (current) {
+        // This phone just signed itself out: say so instead of re-listing,
+        // which would only be refused.
+        try { localStorage.removeItem('skills_api_token'); } catch { /* nothing kept */ }
+        API_TOKEN = '';
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
+        // This prompt is the one: a background request refused meanwhile
+        // must not stack a second "session expired" prompt on top of it.
+        promptForTokenOnLoad = true;
+        showToast('This phone is signed out. Enter the key to sign in again.', 'success', 4200);
+        await promptSetToken();
+        promptForTokenOnLoad = false;
+        return;
+      }
+      showToast('Link removed. That phone will be asked for the key.', 'success');
+      await showDeviceLinks();
+    }
+
+    let deviceLinkUrl = '';
+    async function newDeviceLink() {
+      const named = await showModal({
+        title: 'New sign-in link',
+        message: 'Which phone is it for?',
+        input: true,
+        inputPlaceholder: 'e.g. Kitchen iPad',
+        confirmLabel: 'Create',
+      });
+      if (!named?.confirmed) return;
+      let link;
+      try {
+        link = await api('/api/auth/devices', { method: 'POST', body: JSON.stringify({ name: named.value.trim() }) });
+      } catch (e) { showToast(`Could not make a link: ${e.message}`, 'error'); return; }
+      deviceLinkUrl = link.url;
+      const res = await showModal({
+        title: 'Link ready',
+        html: compactHtml(`<p class="dev-help">Open it on that phone, then add it to the Home Screen. Anyone with the link can use the app, so send it only there. You can remove it here at any time.</p>
+               <input class="dev-url" readonly value="${escHtml(link.url)}" onclick="this.select()">
+               ${navigator.share ? '<button type="button" class="dev-share" onclick="shareDeviceLink()">Share…</button>' : ''}`),
+        confirmLabel: 'Copy link',
+        cancelLabel: 'Done',
+      });
+      if (!res?.confirmed) return;
+      try {
+        await navigator.clipboard.writeText(link.url);
+        showToast('Link copied.', 'success');
+      } catch {
+        showToast('Could not copy. Select the link and copy it.', 'error', 4200);
+      }
+    }
+
+    async function shareDeviceLink() {
+      try { await navigator.share({ title: 'Gym', url: deviceLinkUrl }); } catch { /* cancelled */ }
     }
 
     // ── API helpers ──
@@ -1770,6 +2011,7 @@
       gymSession.assessmentFailed = false;
       gymSession.job = null;
       gymSession.foldOverride = new Map();
+      gymSession.bigStep = null;
       gymSession.revealNext = true;
       document.getElementById('gymScroll').innerHTML = '<div class="gym-empty">Loading…</div>';
       try {
@@ -1783,6 +2025,16 @@
         gymSession.dayNotes = data.log.dayNotes || '';
         gymSession.entries = new Map(
           (data.log.entries || []).map(e => [gymEntryKey(e.itemId, e.set), e]));
+        // Sets typed while the PC couldn't be reached, kept on this phone.
+        const target = { profileId: gym.profileId, week, day };
+        const kept = gymStashed(target);
+        if (kept && data.log.status === 'complete') gymUnstash(target, Infinity);
+        else if (kept) {
+          gymSession.dayNotes = kept.body.dayNotes || '';
+          gymSession.entries = new Map(kept.body.entries.map(e => [gymEntryKey(e.itemId, e.set), e]));
+          gymSession.pending = { ...target, at: kept.at, body: kept.body };
+          gymFlushSave();
+        }
         const cached = gym.assessmentCache[`${gym.profileId}/${week}/${day}`];
         if (cached) gymSession.assessment = cached;
         renderGymSession();
@@ -2044,7 +2296,9 @@
           rows.push(`
             <div class="gym-setrow" data-set="${n}">
               <div class="sr-n">${n}</div>
-              ${gymBarKg(item) === null ? loadBox : `<div class="sr-load">${loadBox}
+              ${gymIsHold(item) ? (readOnly ? '<div></div>' : `<button type="button" class="sr-hold" aria-label="Start the hold for set ${n}"
+                      onclick="gymStartHold('${id}', ${n})">▶ ${escHtml(gymHoldLabel(item))}</button>`)
+                : gymBarKg(item) === null ? loadBox : `<div class="sr-load">${loadBox}
                 <div class="sr-total">${typeof e.load === 'number' ? escHtml(gymBarTotal(e.load, item)) : ''}</div></div>`}
               <input inputmode="numeric" placeholder="${escHtml(gymResultPlaceholder(item))}"
                      data-key="${key}" data-field="reps"
@@ -2085,7 +2339,7 @@
             ${item.loadNote || hint ? gymInfoLine('Note', gymKeepUnits(escHtml([item.loadNote, hint].filter(Boolean).join(' ')))) : ''}
             ${gymLastTime(item, (s.previous || {})[item.id])}
             <div class="gym-sets">
-              <div class="gym-setrow head"><div></div><div>${gymBarKg(item) === null ? 'Load' : 'Plates'}</div><div>Reps</div><div>RPE</div></div>
+              <div class="gym-setrow head"><div></div><div>${gymIsHold(item) ? 'Timer' : gymBarKg(item) === null ? 'Load' : 'Plates'}</div><div>${gymIsHold(item) ? 'Secs' : 'Reps'}</div><div>RPE</div></div>
               ${rows.join('')}
             </div>
             ${ctl}
@@ -2101,13 +2355,15 @@
           ? '<div class="gym-assess">Assessing the session… this takes a minute or two.</div>'
           : '';
 
-      document.getElementById('gymScroll').innerHTML = `
+      const big = !readOnly && gymBigOn();
+      document.getElementById('gymScroll').innerHTML = `<div id="gymSess" class="${big ? 'gym-big' : ''}">
         <button class="gym-back" onclick="loadGymWeek(${gymSession.week}, true)">‹ W${gymSession.week}</button>
         <div class="gym-weekbar">
           <div class="gw-label">
             <div class="gw-title">D${s.day.day} · ${escHtml(s.day.title)}</div>
             <div class="gw-sub">${s.day.estMinutes} min · ${escHtml(s.week.blockLabel)}${done ? ` · done ${gymShortDate(s.log.performedOn)}` : ''}</div>
           </div>
+          ${readOnly ? '' : `<button type="button" class="gym-bigtoggle" onclick="gymSetBig(${!big})">${big ? '↩ Normal view' : 'Aa Big view'}</button>`}
         </div>
         ${readOnly ? '' : '<div class="gym-progress"><div class="gp-bar"><span></span></div><div class="gp-count"></div></div>'}
         ${lockedNote}
@@ -2131,7 +2387,12 @@
             ? `<button class="gym-back" onclick="reopenGymSession()">Reopen to correct a number</button>`
             : `<button class="gym-finish" onclick="finishGymWorkout()">Finish workout</button>`}
         ${done ? gymBests(s) : ''}
-        ${locked ? '' : assessment}`;
+        ${locked ? '' : assessment}
+        ${big ? `<div class="gym-bignav">
+          <button type="button" class="bn-prev" onclick="gymBigGo(-1)">◀ Back</button>
+          <div class="bn-pos"></div>
+          <button type="button" class="bn-next" onclick="gymBigGo(1)">Next ▶</button>
+        </div>` : ''}</div>`;
       if (!readOnly) gymUpdateFocus({ instant: true });
     }
 
@@ -2139,6 +2400,27 @@
       return [...gymSession.entries.values()].filter(e =>
         e.load !== null || e.reps !== null || e.rpe !== null
         || (e.pairedResult !== null && e.pairedResult !== undefined));
+    }
+
+    // Every snapshot is also kept on the phone until the server has it, so a
+    // workout typed while the PC can't be reached survives the app being closed.
+    // Opening that session again sends it.
+    function gymUnsavedKey(p) { return `gym_unsaved_${p.profileId}_${p.week}_${p.day}`; }
+
+    function gymStash(p) {
+      try { localStorage.setItem(gymUnsavedKey(p), JSON.stringify({ at: p.at, body: p.body })); } catch { /* memory only */ }
+    }
+
+    // Drops the phone's copy once the server holds this snapshot or a newer one.
+    function gymUnstash(p, at = p.at) {
+      try {
+        const raw = localStorage.getItem(gymUnsavedKey(p));
+        if (raw && JSON.parse(raw).at <= at) localStorage.removeItem(gymUnsavedKey(p));
+      } catch { /* nothing kept */ }
+    }
+
+    function gymStashed(p) {
+      try { return JSON.parse(localStorage.getItem(gymUnsavedKey(p)) || 'null'); } catch { return null; }
     }
 
     // Snapshot BOTH the target and the body at queue time. Reading them when the
@@ -2149,15 +2431,27 @@
         week: gymSession.week,
         day: gymSession.day,
         profileId: gym.profileId,
+        at: Date.now(),
         body: { entries: gymCollectEntries(), dayNotes: gymSession.dayNotes },
       };
+      gymStash(gymSession.pending);
       gymSession.saveTimer = setTimeout(gymFlushSave, 800);
+    }
+
+    // A save that can't reach the PC (no connection, or the server hiccuped)
+    // is kept and tried again, backing off to every 30 s. A save the server
+    // refused is reported, since sending it again would be refused again.
+    function gymRetrySave() {
+      clearTimeout(gymSession.retryTimer);
+      gymSession.retryDelay = Math.min(30000, (gymSession.retryDelay || 1000) * 2);
+      gymSession.retryTimer = setTimeout(gymFlushSave, gymSession.retryDelay);
     }
 
     // Serialised: one PUT at a time, so a delayed small snapshot can never land
     // after a newer larger one. Safe to call at any navigation boundary.
     function gymFlushSave() {
       clearTimeout(gymSession.saveTimer);
+      clearTimeout(gymSession.retryTimer);
       gymSession.saveTimer = null;
       const pending = gymSession.pending;
       if (!pending) return gymSession.saving;
@@ -2167,14 +2461,31 @@
           method: 'PUT',
           body: JSON.stringify(pending.body),
         }))
-        .catch(e => showToast(`Not saved: ${e.message}`, 'error', 4200));
+        .then(() => {
+          gymUnstash(pending);
+          gymSession.retryDelay = 0;
+          if (gymSession.offline) {
+            gymSession.offline = false;
+            showToast('Connected again. Everything is saved.', 'success', 3000);
+          }
+        })
+        .catch(e => {
+          if (e.status && e.status < 500) { showToast(`Not saved: ${e.message}`, 'error', 4200); return; }
+          if (!gymSession.pending) gymSession.pending = pending; // a newer snapshot wins
+          if (!gymSession.offline) {
+            gymSession.offline = true;
+            showToast("Can't reach the PC. Your sets are kept on this phone and will save when it's back.", 'info', 5000);
+          }
+          gymRetrySave();
+        });
       return gymSession.saving;
     }
 
     // A phone backgrounding the app is the common case, not an edge case.
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') gymFlushSave();
+      if (document.visibilityState === 'hidden' || gymSession.pending) gymFlushSave();
     });
+    window.addEventListener('online', () => gymFlushSave());
 
     function gymSetInput(itemId, setNo, field, raw, el) {
       const item = gymSession.data.day.items.find(i => i.id === itemId);
@@ -2360,7 +2671,8 @@
     // runs on the wall clock (endsAt), so a phone that slept mid-rest shows
     // the right number when it wakes. iPhones don't let a page vibrate, so the
     // end is a chime and a flash.
-    const gymTimer = { key: null, kind: 'rest', what: '', endsAt: 0, total: 0, then: null, tick: null };
+    const gymTimer = { key: null, kind: 'rest', what: '', endsAt: 0, total: 0, then: null, tick: null,
+                       startedAt: 0, countUp: false, hold: null };
     let gymAudio = null;
 
     function gymAudioUnlock() {
@@ -2388,12 +2700,77 @@
       } catch { /* the flash still shows */ }
     }
 
-    // Where the athlete goes after this set: the next set, or the next card.
-    function gymNextWhat(item, n) {
-      if (n < gymRowCount(item)) return `${item.label} · set ${n + 1} next`;
+    // A timed hold (side plank, front plank) is started by a tap as the hold
+    // begins. A prescribed hold counts down and records its seconds when it
+    // ends; a max hold (a baseline) counts up until Stop. Stop on a countdown
+    // records the seconds held so far, and ✕ abandons it without recording.
+    function gymIsHold(item) { return item.resultType === 'seconds' && item.loadType === 'bodyweight'; }
+
+    function gymHoldCountsDown(item) { return typeof item.reps === 'number' && item.reps > 0 && !item.isBaseline; }
+
+    function gymHoldLabel(item) { return gymHoldCountsDown(item) ? `${item.reps} s` : 'Start'; }
+
+    function gymStartHold(itemId, n) {
+      gymAudioUnlock();
+      const item = gymItem(itemId);
+      const down = gymHoldCountsDown(item);
+      gymStartTimer({
+        key: gymEntryKey(itemId, n), kind: 'hold', what: `${item.label} · set ${n}`,
+        seconds: down ? item.reps : 0, countUp: !down, hold: { itemId, n },
+      });
+    }
+
+    function gymEndHold() {
+      if (!gymTimer.tick || !gymTimer.hold) { gymStopTimer(); return; }
+      const held = Math.floor((Date.now() - gymTimer.startedAt) / 1000);
+      const hold = gymTimer.hold;
+      gymStopTimer();
+      if (held > 0) gymRecordHold(hold, held);
+    }
+
+    function gymRecordHold({ itemId, n }, seconds) {
+      const el = document.querySelector(
+        `.gym-setrow input[data-key="${CSS.escape(gymEntryKey(itemId, n))}"][data-field="reps"]`);
+      if (el) { el.value = String(seconds); el.classList.add('filled'); }
+      gymTyped(itemId, n, 'reps', String(seconds), el);
+    }
+
+    // Cards that share a block letter and sit next to each other are done as
+    // a superset: their sets alternate, A1, B1, A2, B2. A lone card is a
+    // group of one.
+    function gymGroup(item) {
       const items = gymSession.data.day.items;
-      const after = items[items.indexOf(item) + 1];
-      return after ? `Next: ${after.label}` : null;
+      let i = items.indexOf(item);
+      let j = i;
+      while (i > 0 && items[i - 1].block === item.block) i -= 1;
+      while (j < items.length - 1 && items[j + 1].block === item.block) j += 1;
+      return items.slice(i, j + 1);
+    }
+
+    // Every set of the session in the order it's done, supersets alternating.
+    function gymSetOrder() {
+      const out = [];
+      const taken = new Set();
+      for (const item of gymSession.data.day.items) {
+        if (taken.has(item)) continue;
+        const group = gymGroup(item);
+        group.forEach(it => taken.add(it));
+        const rounds = Math.max(...group.map(gymRowCount));
+        for (let n = 1; n <= rounds; n += 1) {
+          for (const it of group) if (n <= gymRowCount(it)) out.push({ item: it, n });
+        }
+      }
+      return out;
+    }
+
+    // Where the athlete goes after this set: the next set (in a superset, the
+    // other exercise's), or the next card.
+    function gymNextWhat(item, n) {
+      const order = gymSetOrder();
+      const at = order.findIndex(x => x.item === item && x.n === n);
+      const nx = order[at + 1];
+      if (!nx) return null;
+      return gymGroup(item).includes(nx.item) ? `${nx.item.label} · set ${nx.n} next` : `Next: ${nx.item.label}`;
     }
 
     function gymRestAfter(item, n) {
@@ -2403,9 +2780,10 @@
       if (what && item.restSec) gymStartTimer({ key, kind: 'rest', what, seconds: item.restSec });
     }
 
-    function gymStartTimer({ key, kind, what, seconds, then = null }) {
+    function gymStartTimer({ key, kind, what, seconds, then = null, countUp = false, hold = null }) {
       clearInterval(gymTimer.tick);
-      Object.assign(gymTimer, { key, kind, what, total: seconds, endsAt: Date.now() + seconds * 1000, then });
+      Object.assign(gymTimer, { key, kind, what, total: seconds, endsAt: Date.now() + seconds * 1000, then,
+                                startedAt: Date.now(), countUp, hold });
       const el = document.getElementById('gymTimer');
       el.dataset.sig = '';
       el.classList.remove('hidden', 'ding');
@@ -2415,7 +2793,7 @@
 
     function gymStopTimer() {
       clearInterval(gymTimer.tick);
-      Object.assign(gymTimer, { tick: null, key: null, then: null });
+      Object.assign(gymTimer, { tick: null, key: null, then: null, hold: null });
       const el = document.getElementById('gymTimer');
       if (el) { el.className = 'gym-timer hidden'; el.dataset.sig = ''; el.innerHTML = ''; }
     }
@@ -2433,13 +2811,22 @@
       const sig = `${gymTimer.key}|${gymTimer.kind}|${gymTimer.what}`;
       if (el.dataset.sig !== sig) {
         el.dataset.sig = sig;
-        el.className = `gym-timer ${gymTimer.kind}`;
+        el.className = `gym-timer ${gymTimer.kind}${gymBigActive() ? ' big' : ''}`;
+        const k = { jump: 'Jump now', hold: 'Hold' }[gymTimer.kind] || 'Rest';
         el.innerHTML = `
           <div class="gt-fillbar"></div>
-          <div><div class="gt-k">${gymTimer.kind === 'jump' ? 'Jump now' : 'Rest'}</div><div class="gt-time"></div></div>
+          <div><div class="gt-k">${k}</div><div class="gt-time"></div></div>
           <div class="gt-what">${escHtml(gymTimer.what)}</div>
-          <button type="button" onclick="gymAddTime(15)">+15 s</button>
+          ${gymTimer.kind === 'hold'
+            ? '<button type="button" class="gt-stop" onclick="gymEndHold()">Stop</button>'
+            : '<button type="button" onclick="gymAddTime(15)">+15 s</button>'}
           <button type="button" aria-label="Stop the timer" onclick="gymStopTimer()">✕</button>`;
+      }
+      if (gymTimer.countUp) {
+        const up = Math.floor((Date.now() - gymTimer.startedAt) / 1000);
+        el.querySelector('.gt-time').textContent = `${Math.floor(up / 60)}:${String(up % 60).padStart(2, '0')}`;
+        el.querySelector('.gt-fillbar').style.width = '100%';
+        return;
       }
       const left = Math.max(0, Math.ceil((gymTimer.endsAt - Date.now()) / 1000));
       if (left > 0) {
@@ -2450,9 +2837,10 @@
       clearInterval(gymTimer.tick);
       gymTimer.tick = null;
       gymChime();
+      if (gymTimer.hold) { gymRecordHold(gymTimer.hold, gymTimer.total); gymTimer.hold = null; }
       if (gymTimer.then) { gymStartTimer(gymTimer.then); return; }
       el.classList.add('ding');
-      el.querySelector('.gt-time').textContent = 'Go';
+      el.querySelector('.gt-time').textContent = gymTimer.kind === 'hold' ? 'Done' : 'Go';
       el.querySelector('.gt-fillbar').style.width = '0%';
       setTimeout(() => { if (!gymTimer.tick && el.dataset.sig === sig) gymStopTimer(); }, 8000);
     }
@@ -2473,10 +2861,7 @@
     function gymUpdateFocus({ instant = false } = {}) {
       const s = gymSession.data;
       if (gym.showing !== 'session' || gymSessionReadOnly()) return;
-      const order = [];
-      for (const item of s.day.items) {
-        for (let n = 1; n <= gymRowCount(item); n += 1) order.push({ item, n, done: gymSetDone(item, n) });
-      }
+      const order = gymSetOrder().map(x => ({ ...x, done: gymSetDone(x.item, x.n) }));
       const doneCount = order.filter(x => x.done).length;
       // The next set is the first blank one after the last set touched, so a
       // set skipped as written doesn't hold the marker back.
@@ -2498,6 +2883,7 @@
         card.querySelector('.gi-sum').innerHTML = gymItemSummary(item, finished);
         const override = gymSession.foldOverride.get(item.id);
         let fold = override !== undefined ? override : finished;
+        if (gymBigActive()) fold = false;
         if (override === undefined && fold) {
           const typing = active && active.tagName === 'INPUT' && card.contains(active);
           const open = card.querySelector('.gym-rpepick, .gym-copy');
@@ -2516,11 +2902,95 @@
       const count = document.querySelector('.gym-progress .gp-count');
       if (count) count.textContent = `${doneCount} / ${order.length} sets`;
 
+      gymApplyBig();
+
       // Opening a session already under way lands on the set that's next.
-      if (gymSession.revealNext) {
+      if (gymSession.revealNext && !gymBigActive()) {
         gymSession.revealNext = false;
         if (doneCount && nextRow) nextRow.scrollIntoView({ block: 'center' });
       }
+    }
+
+    // ── Big view ──
+    // One exercise (or one superset) at a time, large type and controls, high
+    // contrast. Remembered per athlete on this device. Back and Next move
+    // between exercises, and finishing an exercise's last set moves on by
+    // itself after a beat. The last step also shows the notes and Finish.
+    function gymBigKey() { return `gym_big_${gym.profileId}`; }
+
+    function gymBigOn() {
+      try { return localStorage.getItem(gymBigKey()) === '1'; } catch { return false; }
+    }
+
+    function gymBigActive() { return !!document.querySelector('#gymSess.gym-big'); }
+
+    function gymSetBig(on) {
+      try { localStorage.setItem(gymBigKey(), on ? '1' : '0'); } catch { /* this visit only */ }
+      gymSession.bigStep = null;
+      renderGymSession();
+      document.getElementById('gymScroll').scrollTop = 0;
+      if (gymTimer.tick) { document.getElementById('gymTimer').dataset.sig = ''; gymRenderTimer(); }
+    }
+
+    function gymBigSteps() {
+      const steps = [];
+      const taken = new Set();
+      for (const item of gymSession.data.day.items) {
+        if (taken.has(item)) continue;
+        const group = gymGroup(item);
+        group.forEach(it => taken.add(it));
+        steps.push(group);
+      }
+      return steps;
+    }
+
+    function gymStepDone(step) {
+      return step.every(item => {
+        for (let n = 1; n <= gymRowCount(item); n += 1) if (!gymSetDone(item, n)) return false;
+        return true;
+      });
+    }
+
+    function gymApplyBig() {
+      if (!gymBigActive()) return;
+      const steps = gymBigSteps();
+      if (gymSession.bigStep === null || gymSession.bigStep === undefined) {
+        const open = steps.findIndex(st => !gymStepDone(st));
+        gymSession.bigStep = open < 0 ? steps.length - 1 : open;
+        gymSession.bigWasDone = gymStepDone(steps[gymSession.bigStep]);
+      }
+      const at = Math.max(0, Math.min(gymSession.bigStep, steps.length - 1));
+      const ids = new Set(steps[at].map(i => i.id));
+      document.querySelectorAll('#gymSess .gym-item').forEach(c => c.classList.toggle('big-on', ids.has(c.dataset.item)));
+      const last = at === steps.length - 1;
+      document.getElementById('gymSess').classList.toggle('big-last', last);
+      const pos = document.querySelector('.gym-bignav .bn-pos');
+      if (pos) pos.textContent = `${at + 1} / ${steps.length}`;
+      const prev = document.querySelector('.gym-bignav .bn-prev');
+      const next = document.querySelector('.gym-bignav .bn-next');
+      if (prev) prev.disabled = at === 0;
+      if (next) next.disabled = last;
+
+      // The exercise just got its last set: move on after a beat, so the tap
+      // is seen landing. Coming back to a finished exercise doesn't bounce.
+      const doneNow = gymStepDone(steps[at]);
+      if (doneNow && !gymSession.bigWasDone && !last) {
+        setTimeout(() => {
+          if (gymBigActive() && gymSession.bigStep === at && !document.querySelector('.gym-rpepick, .gym-copy')) gymBigGo(1);
+        }, 1200);
+      }
+      gymSession.bigWasDone = doneNow;
+    }
+
+    function gymBigGo(delta) {
+      const steps = gymBigSteps();
+      const to = Math.max(0, Math.min((gymSession.bigStep || 0) + delta, steps.length - 1));
+      document.querySelector('.gym-rpepick')?.remove();
+      document.querySelector('.gym-copy')?.remove();
+      gymSession.bigStep = to;
+      gymSession.bigWasDone = gymStepDone(steps[to]);
+      gymApplyBig();
+      document.getElementById('gymScroll').scrollTop = 0;
     }
 
     function gymToggleFold(itemId) {
@@ -2836,6 +3306,7 @@
           body: JSON.stringify({ performedOn: gymLocalDate() }),
         });
         gymSession.data.log = res.log;
+        gymUnstash({ profileId, week, day }, Infinity);
         if (res.maxes) gymSession.data.maxes = res.maxes;
         gymSession.job = res.jobId || null;
         gymStopTimer();
@@ -2849,7 +3320,8 @@
         renderGymSession();
         pollGymJob(res.jobId);
       } catch (e) {
-        showToast(`Finish failed: ${e.message}`, 'error', 5000);
+        showToast(e.status ? `Finish failed: ${e.message}`
+          : "Can't reach the PC. Your sets are kept on this phone. Tap Finish again once it's connected.", 'error', 6000);
         if (btn) { btn.disabled = false; btn.textContent = 'Finish workout'; }
       }
     }

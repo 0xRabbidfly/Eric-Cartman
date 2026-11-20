@@ -81,6 +81,7 @@ mcp-servers/
 # Remote Skills API generated runtime state
 .github/skills/remote-skills-api/sessions.json
 .github/skills/remote-skills-api/usage-stats.json
+.github/skills/remote-skills-api/device-tokens.json
 
 # Backup files
 *.bak
