@@ -731,9 +731,18 @@
           "note_path": "Podcasts/Limitless/2026-11-17 - SpaceX Caught Starship Mid-Air Why the First Ship Catch Matters for AI, Starlink and Elon's Master Plan.md",
           "processed_at": "2026-11-18T07:16:54.406897+00:00",
           "status": "completed"
+        },
+        "85418d60-7679-4415-bc23-cf066cbac5af": {
+          "title": "Everything You Need to Know About the Anthropic IPO: $83 a Share, a $1.5 Trillion Valuation and the Bull vs Bear Case",
+          "published": "2026-11-19",
+          "audio_url": "https://media.transistor.fm/76aa5a6a/74cca964.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-19 - Everything You Need to Know About the Anthropic IPO $83 a Share, a $1.5 Trillion Valuation and the Bull vs Bear Case.md",
+          "note_path": "Podcasts/Limitless/2026-11-19 - Everything You Need to Know About the Anthropic IPO $83 a Share, a $1.5 Trillion Valuation and the Bull vs Bear Case.md",
+          "processed_at": "2026-11-20T07:18:36.711475+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-17"
+      "latest_published": "2026-11-19"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1252,9 +1261,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-16 - How Figure AI Is Outcompeting China and Tesla in Robotics  Robotic Deep-Dive w Brett Adcock.md",
           "processed_at": "2026-11-17T07:36:06.137521+00:00",
           "status": "completed"
+        },
+        "c1898206-e3aa-11f1-8d5a-87b2ae3e8891": {
+          "title": "Anthropic’s $1.4T IPO: The Biggest Wealth Event in Human History?",
+          "published": "2026-11-19",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS7543111415.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-19 - Anthropic’s $1.4T IPO The Biggest Wealth Event in Human History.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-19 - Anthropic’s $1.4T IPO The Biggest Wealth Event in Human History.md",
+          "processed_at": "2026-11-20T07:45:45.060526+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-16"
+      "latest_published": "2026-11-19"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
