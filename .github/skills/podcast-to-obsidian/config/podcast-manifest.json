@@ -176,9 +176,27 @@
           "note_path": "Podcasts/Raoul Pal The Journey Man/2026-10-25 - Raoul Pal Four Frameworks, One Code.md",
           "processed_at": "2026-10-30T06:27:21.338025+00:00",
           "status": "completed"
+        },
+        "02d1e418-e394-11f1-ac1b-5be9a33af7cf": {
+          "title": "The Market is Getting AI Wrong with Andreas Steno | Raoul Pal The Journey Man",
+          "published": "2026-11-19",
+          "audio_url": "https://www.podtrac.com/pts/redirect.mp3/chrt.fm/track/1B146C/pscrb.fm/rss/p/traffic.megaphone.fm/ADV9896127687.mp3",
+          "transcript_path": "Podcasts/Raoul Pal The Journey Man/transcripts/2026-11-19 - The Market is Getting AI Wrong with Andreas Steno  Raoul Pal The Journey Man.md",
+          "note_path": "Podcasts/Raoul Pal The Journey Man/2026-11-19 - The Market is Getting AI Wrong with Andreas Steno  Raoul Pal The Journey Man.md",
+          "processed_at": "2026-11-21T07:25:24.125262+00:00",
+          "status": "completed"
+        },
+        "1367b680-d71a-11f1-a900-1fe03cbbdd9d": {
+          "title": "Crypto Is Miserable. Raoul Pal Explains Why | Drinks With Raoul Pal",
+          "published": "2026-11-02",
+          "audio_url": "https://www.podtrac.com/pts/redirect.mp3/chrt.fm/track/1B146C/pscrb.fm/rss/p/traffic.megaphone.fm/ADV4646882058.mp3",
+          "transcript_path": "Podcasts/Raoul Pal The Journey Man/transcripts/2026-11-02 - Crypto Is Miserable. Raoul Pal Explains Why  Drinks With Raoul Pal.md",
+          "note_path": "Podcasts/Raoul Pal The Journey Man/2026-11-02 - Crypto Is Miserable. Raoul Pal Explains Why  Drinks With Raoul Pal.md",
+          "processed_at": "2026-11-21T07:25:24.191914+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-10-29"
+      "latest_published": "2026-11-19"
     },
     "lex-fridman-podcast": {
       "name": "Lex Fridman Podcast",
