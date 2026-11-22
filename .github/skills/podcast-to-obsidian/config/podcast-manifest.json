@@ -758,9 +758,18 @@
           "note_path": "Podcasts/Limitless/2026-11-19 - Everything You Need to Know About the Anthropic IPO $83 a Share, a $1.5 Trillion Valuation and the Bull vs Bear Case.md",
           "processed_at": "2026-11-20T07:18:36.711475+00:00",
           "status": "completed"
+        },
+        "9b61685f-fe71-4c11-b02a-ceee853f3c1b": {
+          "title": "OpenAI Tried to Ruin Anthropic's IPO and Google Took Its Spot: GPT-6.2 Astra, Gemini 4 Neon and Nvidia's Record Quarter",
+          "published": "2026-11-20",
+          "audio_url": "https://media.transistor.fm/37411694/a263922b.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-20 - OpenAI Tried to Ruin Anthropic's IPO and Google Took Its Spot GPT-6.2 Astra, Gemini 4 Neon and Nvidia's Record Quarter.md",
+          "note_path": "Podcasts/Limitless/2026-11-20 - OpenAI Tried to Ruin Anthropic's IPO and Google Took Its Spot GPT-6.2 Astra, Gemini 4 Neon and Nvidia's Record Quarter.md",
+          "processed_at": "2026-11-22T07:13:14.922652+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-19"
+      "latest_published": "2026-11-20"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1288,9 +1297,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-19 - Anthropic’s $1.4T IPO The Biggest Wealth Event in Human History.md",
           "processed_at": "2026-11-20T07:45:45.060526+00:00",
           "status": "completed"
+        },
+        "29bf2688-e59e-11f1-8e17-fbee6bb3261d": {
+          "title": "Steve Jurvetson on the SpaceX Deal That Almost Didn’t Happen | EP #314",
+          "published": "2026-11-21",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS8174343580.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-21 - Steve Jurvetson on the SpaceX Deal That Almost Didn’t Happen  EP 314.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-21 - Steve Jurvetson on the SpaceX Deal That Almost Didn’t Happen  EP 314.md",
+          "processed_at": "2026-11-22T07:39:21.278143+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-19"
+      "latest_published": "2026-11-21"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
