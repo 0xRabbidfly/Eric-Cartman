@@ -15,6 +15,7 @@
     "Ramine": "Ramin",
     "Demis Hassab": "Demis Hassabis",
     "Demis Hassabah": "Demis Hassabis",
+    "Demis Hassibis": "Demis Hassabis",
     "Alex Carp": "Alex Karp",
     "Alex listener grows": "Alex Wissner-Gross",
     "Alex Wisner Gross": "Alex Wissner-Gross",
@@ -218,6 +219,7 @@
     "Astra": "2026-11-07 Moonshots #309: used twice as a frontier-model name ('running Claude or Astra', 'let's go to Astra and you just solved Navier-Stokes'). Could be Google's Project Astra, a hypothetical future model, or a garbled product name — left out of the note rather than guessed.",
     "NSTM-6 / NATH policy": "2026-11-07 Moonshots #309: the White House synthetic DNA/RNA screening policy is read as 'NSTM-6' and introduced as 'the White House releases NATH policy'. Real-world it is most likely an NSPM (National Security Presidential Memorandum). Not auto-corrected because the number and series are unverified; the note uses the transcript's 'NSTM-6' verbatim.",
     "Joe Quigley / Cooley": "Same episode: two one-off garbled interjections in the cold open and the Spain anecdote. No recoverable referent; ignored rather than guessed.",
+    "Cyber-asymmetry speaker (2026-11-19 Moonshots)": "The 'cyber offense is human out of the loop / very brutal six, eight months' turn opens with 'It's not just that, Peter' and continues into the Eric Schmidt and angry-voter-base riff, so it is not Peter and not Alex (Alex speaks next and Peter then addresses him by name). Dave or Salim, unresolved from audio alone, so the note attributes it to a bare 'Host' rather than guessing.",
     "Harjit (bare)": "Whisper renders Harjot Gill (CodeRabbit CEO) as Harjit throughout; bare Harjit is a legitimate separate name, so only the full-name phrase is auto-corrected. initial_prompt priming handles the rest."
   },
   "_initial_prompt_caveat": "initial_prompt is a single global string currently tuned to the Moonshots/Diamandis show. It mis-primes unrelated content: an AI-agent-architecture clip produced 'LandGraph', 'Pydentic', 'landfuse' and 'clock code' because none of those terms were primed. If non-podcast clips become common, split initial_prompt per show/source rather than growing one list."
