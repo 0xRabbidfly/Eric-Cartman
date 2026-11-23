@@ -1719,9 +1719,18 @@
           "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-11-12 - Powering AI-Driven Drug Discovery with President of Isomorphic Labs Max Jaderberg.md",
           "processed_at": "2026-11-13T07:20:11.355713+00:00",
           "status": "completed"
+        },
+        "8fd14988-e40e-11f1-99ee-ebfb28833f04": {
+          "title": "Superintelligence Needs the Physical World with CEO and Co-Founder of Arda Bob McGrew",
+          "published": "2026-11-19",
+          "audio_url": "https://traffic.megaphone.fm/PDP6475704364.mp3",
+          "transcript_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/transcripts/2026-11-19 - Superintelligence Needs the Physical World with CEO and Co-Founder of Arda Bob McGrew.md",
+          "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-11-19 - Superintelligence Needs the Physical World with CEO and Co-Founder of Arda Bob McGrew.md",
+          "processed_at": "2026-11-23T07:21:31.647183+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-12"
+      "latest_published": "2026-11-19"
     },
     "cgi-conversations": {
       "name": "CGI Conversations",
@@ -1968,9 +1977,18 @@
           "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-11-01 - Prevent Alzheimer's with Peptides  Lifespan with Dr. David Sinclair - S2, Ep. 12.md",
           "processed_at": "2026-11-02T07:39:50.165640+00:00",
           "status": "completed"
+        },
+        "dd36dbd0-e11f-11f1-a053-07405b73fd2f": {
+          "title": "This Test Predicts How Long You’ll Live: Steve Horvath | Lifespan with Dr. David Sinclair - S2, Ep. 13",
+          "published": "2026-11-16",
+          "audio_url": "https://traffic.megaphone.fm/NUOAC6839214698.mp3",
+          "transcript_path": "Podcasts/Lifespan with Dr. David Sinclair/transcripts/2026-11-16 - This Test Predicts How Long You’ll Live Steve Horvath  Lifespan with Dr. David Sinclair - S2, Ep. 13.md",
+          "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-11-16 - This Test Predicts How Long You’ll Live Steve Horvath  Lifespan with Dr. David Sinclair - S2, Ep. 13.md",
+          "processed_at": "2026-11-23T07:37:42.558933+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-01"
+      "latest_published": "2026-11-16"
     }
   }
 }
