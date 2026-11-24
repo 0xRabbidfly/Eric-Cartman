@@ -767,9 +767,18 @@
           "note_path": "Podcasts/Limitless/2026-11-20 - OpenAI Tried to Ruin Anthropic's IPO and Google Took Its Spot GPT-6.2 Astra, Gemini 4 Neon and Nvidia's Record Quarter.md",
           "processed_at": "2026-11-22T07:13:14.922652+00:00",
           "status": "completed"
+        },
+        "32b774a1-e3da-40e2-9689-67625121196f": {
+          "title": "What the Biggest Investors in AI Are Doing Right Now: Gavin Baker, Druckenmiller and Tepper's 13Fs",
+          "published": "2026-11-23",
+          "audio_url": "https://media.transistor.fm/1e26f4bc/9ee4a5aa.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-23 - What the Biggest Investors in AI Are Doing Right Now Gavin Baker, Druckenmiller and Tepper's 13Fs.md",
+          "note_path": "Podcasts/Limitless/2026-11-23 - What the Biggest Investors in AI Are Doing Right Now Gavin Baker, Druckenmiller and Tepper's 13Fs.md",
+          "processed_at": "2026-11-24T07:11:06.475770+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-20"
+      "latest_published": "2026-11-23"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
