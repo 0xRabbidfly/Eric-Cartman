@@ -776,9 +776,18 @@
           "note_path": "Podcasts/Limitless/2026-11-23 - What the Biggest Investors in AI Are Doing Right Now Gavin Baker, Druckenmiller and Tepper's 13Fs.md",
           "processed_at": "2026-11-24T07:11:06.475770+00:00",
           "status": "completed"
+        },
+        "c1e70e2e-8edf-4d31-88d8-b37eabc1670d": {
+          "title": "Jensen Huang Is Back: How One CEO Added $3 Trillion to the Market, and What Nvidia Does Next",
+          "published": "2026-11-24",
+          "audio_url": "https://media.transistor.fm/88841228/e357b665.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-24 - Jensen Huang Is Back How One CEO Added $3 Trillion to the Market, and What Nvidia Does Next.md",
+          "note_path": "Podcasts/Limitless/2026-11-24 - Jensen Huang Is Back How One CEO Added $3 Trillion to the Market, and What Nvidia Does Next.md",
+          "processed_at": "2026-11-25T07:11:42.307552+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-23"
+      "latest_published": "2026-11-24"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1315,9 +1324,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-21 - Steve Jurvetson on the SpaceX Deal That Almost Didn’t Happen  EP 314.md",
           "processed_at": "2026-11-22T07:39:21.278143+00:00",
           "status": "completed"
+        },
+        "5cc398a8-e822-11f1-b097-0f454450a69c": {
+          "title": "Jensen Huang Is Back: Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out | EP #315",
+          "published": "2026-11-24",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS3694191137.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
+          "processed_at": "2026-11-25T07:21:24.697744+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-21"
+      "latest_published": "2026-11-24"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
