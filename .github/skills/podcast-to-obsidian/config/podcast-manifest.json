@@ -785,9 +785,18 @@
           "note_path": "Podcasts/Limitless/2026-11-24 - Jensen Huang Is Back How One CEO Added $3 Trillion to the Market, and What Nvidia Does Next.md",
           "processed_at": "2026-11-25T07:11:42.307552+00:00",
           "status": "completed"
+        },
+        "a644c3cd-f371-49b5-9942-1f9cc1ef5dec": {
+          "title": "AI Just Solved Something No Human Can Understand: Claude, the Riemann Hypothesis and What Humans Are For",
+          "published": "2026-11-25",
+          "audio_url": "https://media.transistor.fm/c0ea18f1/2bbf30fb.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-25 - AI Just Solved Something No Human Can Understand Claude, the Riemann Hypothesis and What Humans Are For.md",
+          "note_path": "Podcasts/Limitless/2026-11-25 - AI Just Solved Something No Human Can Understand Claude, the Riemann Hypothesis and What Humans Are For.md",
+          "processed_at": "2026-11-26T07:12:02.380794+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-24"
+      "latest_published": "2026-11-25"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1523,9 +1532,18 @@
           "note_path": "Podcasts/The Pragmatic Engineer/2026-11-16 - Software engineering after code becomes cheap with Satya Nadella.md",
           "processed_at": "2026-11-19T07:39:28.451758+00:00",
           "status": "completed"
+        },
+        "substack:post:226291266": {
+          "title": "How Anthropic builds software in 2026 with Katelyn Lesse",
+          "published": "2026-11-25",
+          "audio_url": "https://api.substack.com/feed/podcast/226291266/eac6e7c7161fd068378012a45f4a2418.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-11-25 - How Anthropic builds software in 2026 with Katelyn Lesse.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-11-25 - How Anthropic builds software in 2026 with Katelyn Lesse.md",
+          "processed_at": "2026-11-26T07:31:28.095284+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-18"
+      "latest_published": "2026-11-25"
     },
     "naval": {
       "name": "Naval",
