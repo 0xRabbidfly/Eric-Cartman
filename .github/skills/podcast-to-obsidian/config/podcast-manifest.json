@@ -794,9 +794,18 @@
           "note_path": "Podcasts/Limitless/2026-11-25 - AI Just Solved Something No Human Can Understand Claude, the Riemann Hypothesis and What Humans Are For.md",
           "processed_at": "2026-11-26T07:12:02.380794+00:00",
           "status": "completed"
+        },
+        "256cbfac-9b54-436b-90a6-6c4f47a1b4f0": {
+          "title": "5 Things to Be Thankful for in AI: Jensen's Return, Open Source, Google's Comeback and the Biggest IPO Ever",
+          "published": "2026-11-26",
+          "audio_url": "https://media.transistor.fm/234fff59/425b07b0.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-26 - 5 Things to Be Thankful for in AI Jensen's Return, Open Source, Google's Comeback and the Biggest IPO Ever.md",
+          "note_path": "Podcasts/Limitless/2026-11-26 - 5 Things to Be Thankful for in AI Jensen's Return, Open Source, Google's Comeback and the Biggest IPO Ever.md",
+          "processed_at": "2026-11-27T07:12:21.970978+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-25"
+      "latest_published": "2026-11-26"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1342,9 +1351,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
           "processed_at": "2026-11-25T07:21:24.697744+00:00",
           "status": "completed"
+        },
+        "6414ba48-e8cb-11f1-a5d1-27ab1eb60693": {
+          "title": "Thanksgiving Special: The Moments That Almost Ended Us (And Why We’re Grateful) | EP #316",
+          "published": "2026-11-26",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS8208189944.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-26 - Thanksgiving Special The Moments That Almost Ended Us (And Why We’re Grateful)  EP 316.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-26 - Thanksgiving Special The Moments That Almost Ended Us (And Why We’re Grateful)  EP 316.md",
+          "processed_at": "2026-11-27T07:21:16.132700+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-24"
+      "latest_published": "2026-11-26"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
