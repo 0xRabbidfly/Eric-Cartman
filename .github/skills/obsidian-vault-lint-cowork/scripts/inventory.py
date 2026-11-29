@@ -36,7 +36,9 @@ _ATTACHMENT_EXTS = {
 }
 
 _DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
-_WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
+# NOTE: the alias part must tolerate square brackets (e.g. "[[slug|[AINews] Title]]"),
+# otherwise those links are invisible and the notes get re-added to the Master MOC every run.
+_WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|(?:[^\[\]]|\[[^\[\]]*\])*)?\]\]")
 _SECTION_RE = re.compile(r"^(#+)\s+(.+)$")
 
 
@@ -107,7 +109,10 @@ def collect_inventory(stale_days: int = 7, verbose: bool = False) -> InventoryRe
         print("[inventory] Collecting library notes...")
 
     library_notes = ob.files(folder=LIBRARY_FOLDER, ext="md").lines()
-    content_notes = [n for n in library_notes if not n.startswith(MOC_FOLDER)]
+    content_notes = [
+        n for n in library_notes
+        if not n.startswith(MOC_FOLDER) and not n.rsplit("/", 1)[-1].startswith(".")
+    ]
     result.library_note_count = len(content_notes)
     content_slugs = {n.rsplit("/", 1)[-1].replace(".md", ""): n for n in content_notes}
 

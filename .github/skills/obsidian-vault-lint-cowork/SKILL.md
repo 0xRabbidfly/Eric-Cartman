@@ -21,9 +21,9 @@ The original skill calls `obsidian.com` (Obsidian's Windows CLI) for every vault
 ## What runs in the Cowork sandbox
 
 - Phase 1 — Inventory (read-only): orphan detection via wikilink graph walk, broken-link scan, dead-end detection, MOC coverage check, stale-Recently-Added detection, similar-tag detection
-- Phase 2 — Autonomous fixes: prune stale, add missing-to-MOC, alphabetical sort, demote broken `[[wikilinks]]` to plain text
+- Phase 2 — Autonomous fixes: prune stale, add missing-to-MOC, alphabetical sort (broken wikilinks are report-only; the demote-to-plain-text behavior was removed as destructive)
 - Phase 3 — Connection discovery: xAI API call for orphaned Library notes (requires `XAI_API_KEY` env var; `keyring` not used in sandbox)
-- Phase 4 — MOC reorganization: dead-entry removal, intra-section dedup, Topic-MOC proposals for sections >12 entries
+- Phase 4 — MOC reorganization: dead-entry removal, intra-section dedup, Topic-MOC proposals for sections >12 entries, excluding the structural sections in `moc.NON_TOPIC_SECTIONS` (`Recently Added` and friends are read in place by Phase 1/2 and must stay inline)
 - Phase 5 — Reading recommendations (read-only): ranks the newest `Research/Library` notes by how well their tags match your demonstrated research interests (tag frequency across the Library), favors unread notes, and emits the top 3. Written into the main report and a companion file `Research/Logs/vault-lint-YYYY-MM-DD-reading.md`
 - Phase 6 — Report at `Research/Logs/vault-lint-YYYY-MM-DD.md`, then `git add -A && git commit` if a `.git` is present and `git` is on PATH
 
@@ -31,9 +31,37 @@ The original skill calls `obsidian.com` (Obsidian's Windows CLI) for every vault
 
 | Env var | Default | Purpose |
 |---------|---------|---------|
-| `VAULT_PATH` | auto-discovered | Absolute path to the vault root. Auto-discovery checks: Windows `C:/Users/nuno_/Documents/Obsidian Vault`, then Linux sandbox mount `/sessions/*/mnt/Documents/Obsidian Vault` |
+| `VAULT_PATH` | auto-discovered | Absolute path to the vault root. Auto-discovery checks: Windows `C:/Users/nuno_/Documents/Obsidian Vault`, then Linux sandbox mount `/sessions/*/mnt/Documents/Obsidian Vault`. In Cowork the vault mounts at `$HOME/mnt/Obsidian Vault` — set this explicitly rather than relying on discovery, and never hardcode a `/sessions/<id>/` path |
 | `XAI_API_KEY` | unset | xAI key for Phase 3. If unset, Phase 3 is skipped with a warning |
 | `XAI_MODEL` | `grok-3` | Model for connection scoring |
+
+## Running in Cowork (read this first)
+
+**Use `scripts/run_cowork.sh`. Do not call `lint.py` directly against the mounted vault.**
+
+```bash
+VAULT_PATH="$HOME/mnt/Obsidian Vault" scripts/run_cowork.sh
+```
+
+In a Cowork session the vault is reached through the desktop bridge, where each
+file read costs ~30ms. Over 3,000+ notes that means ~170s for one inventory pass
+and ~97s for the tag-rename pass, so a direct `lint.py` run cannot finish inside
+`device_bash`'s 180s per-call cap — it dies partway through Phase 2.
+
+`run_cowork.sh` works around that: it mirrors the vault's `.md` files to local
+disk in one bulk tar pass (~55s), runs the full lint there (~25s instead of
+~170s), then copies back only the files that actually changed. Non-`.md` files
+are mirrored as zero-byte placeholders so `inventory._is_attachment_link` still
+resolves correctly without moving ~1.7GB of images and PDFs. Total ~90s.
+
+Flags: `--skip-mirror` (reuse the mirror at `$HOME/.vault-lint-mirror`),
+`--dry-run` (change nothing). Mirror location overridable via `MIRROR_PATH`.
+
+Git auto-commit is intentionally suppressed on this path: the Cowork sandbox
+cannot delete files, so `git commit` strands `.git/index.lock` and breaks git
+for the desktop app. Commit the vault by hand.
+
+Scheduled-task prompt: see `SCHEDULED-TASK-PROMPT.md` in this folder.
 
 ## CLI usage
 

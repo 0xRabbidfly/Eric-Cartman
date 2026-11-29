@@ -42,6 +42,25 @@ UNREAD_BOOST = 1.3
 _DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 _HEADING_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
 
+# Captures slug + display alias from a wikilink. The alias branch tolerates one
+# level of nested square brackets so titles like "[[slug|[AINews] Foo]]" match.
+_MOC_ALIAS_RE = re.compile(
+    r"\[\[([^\]|#]+?)(?:#[^\]|]*)?\|((?:[^\[\]]|\[[^\[\]]*\])*)\]\]"
+)
+
+# Longest curated alias worth using verbatim; past this it is a description, not
+# a title, so it gets elided rather than dumped into the report.
+MAX_TITLE_LEN = 120
+
+# Tokens that should not be sentence-cased when prettifying a bare slug.
+_ACRONYMS = {
+    "ai": "AI", "ainews": "AINews", "api": "API", "cli": "CLI", "gpt": "GPT",
+    "ide": "IDE", "llm": "LLM", "mcp": "MCP", "moc": "MOC", "pr": "PR",
+    "rag": "RAG", "sdk": "SDK", "sdlc": "SDLC", "adlc": "ADLC", "ui": "UI",
+    "ux": "UX", "zk": "ZK", "os": "OS", "qa": "QA", "rl": "RL", "eth": "ETH",
+    "defi": "DeFi", "nft": "NFT", "oss": "OSS", "gpu": "GPU", "kv": "KV",
+}
+
 
 @dataclass
 class Recommendation:
@@ -100,11 +119,63 @@ def _note_date(fm: str, rel_path: str, abs_path: Path) -> Optional[str]:
         return None
 
 
-def _note_title(text: str, slug: str) -> str:
+def _harvest_moc_aliases(ob) -> dict:
+    """Map note slug -> curated display title, read from the MOC folder.
+
+    Most Library notes carry no H1 and no frontmatter title, but the user
+    maintains a real title for each one as the wikilink alias in the Master MOC
+    and the Topic MOCs. That is the best available title source. Where a slug is
+    aliased more than once the shortest alias wins, since the long ones are
+    descriptions rather than titles.
+    """
+    aliases: dict = {}
+    for rel in ob.files(folder=MOC_FOLDER, ext="md").lines():
+        try:
+            content = ob.read(path=rel)
+        except Exception:
+            continue
+        for m in _MOC_ALIAS_RE.finditer(content):
+            slug = m.group(1).strip().rsplit("/", 1)[-1]
+            alias = " ".join(m.group(2).split())
+            if not slug or not alias:
+                continue
+            if slug not in aliases or len(alias) < len(aliases[slug]):
+                aliases[slug] = alias
+    return aliases
+
+
+def _prettify_slug(slug: str) -> str:
+    """Last-resort title: 'ainews-mcp-recap' -> 'AINews MCP Recap'."""
+    words = []
+    for w in re.split(r"[-_\s]+", slug.strip()):
+        if not w:
+            continue
+        words.append(_ACRONYMS.get(w.lower(), w[:1].upper() + w[1:]))
+    return " ".join(words) or slug
+
+
+def _elide(title: str) -> str:
+    if len(title) <= MAX_TITLE_LEN:
+        return title
+    return title[: MAX_TITLE_LEN - 1].rstrip() + "\u2026"
+
+
+def _note_title(text: str, slug: str, fm: str = "", aliases: Optional[dict] = None) -> str:
+    """Resolve a display title, best source first.
+
+    frontmatter title -> the note's own H1 -> the curated MOC alias -> the slug.
+    """
+    explicit = _fm_field(fm, "title") if fm else ""
+    if explicit:
+        return _elide(explicit)
     m = _HEADING_RE.search(text)
     if m:
-        return m.group(1).strip()
-    return slug.replace("-", " ").replace("_", " ").strip()
+        return _elide(m.group(1).strip())
+    if aliases:
+        alias = aliases.get(slug)
+        if alias:
+            return _elide(alias)
+    return _prettify_slug(slug)
 
 
 def _note_tags(fm: str) -> List[str]:
@@ -128,7 +199,10 @@ def recommend_reading(
     result = RecommendResult()
 
     library_notes = ob.files(folder=LIBRARY_FOLDER, ext="md").lines()
-    content_notes = [n for n in library_notes if not n.startswith(MOC_FOLDER + "/")]
+    content_notes = [
+        n for n in library_notes
+        if not n.startswith(MOC_FOLDER + "/") and not n.rsplit("/", 1)[-1].startswith(".")
+    ]
     result.library_note_count = len(content_notes)
 
     if verbose:
@@ -136,6 +210,9 @@ def recommend_reading(
 
     # First pass: read each note once, capture metadata + build interest profile.
     from collections import Counter
+    moc_aliases = _harvest_moc_aliases(ob)
+    if verbose:
+        print(f"[recommend] Curated titles harvested from MOCs: {len(moc_aliases)}")
     profile = Counter()
     notes = []  # list of dicts
     for rel in content_notes:
@@ -151,7 +228,7 @@ def recommend_reading(
         notes.append({
             "rel": rel,
             "slug": slug,
-            "title": _note_title(text, slug),
+            "title": _note_title(text, slug, fm, moc_aliases),
             "date": _note_date(fm, rel, Path(ob.vault_path) / rel),
             "status": (_fm_field(fm, "status") or "").lower(),
             "tags": tags,

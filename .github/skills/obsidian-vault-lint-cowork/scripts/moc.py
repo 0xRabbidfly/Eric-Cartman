@@ -14,6 +14,12 @@ from inventory import MASTER_MOC_PATH, _WIKILINK_RE, _SECTION_RE
 
 TOPIC_MOC_THRESHOLD = 12
 
+# Structural sections of the Master MOC that must stay inline, however large they grow.
+# "Recently Added" in particular is read in place by inventory._find_stale_recently_added
+# and pruned by fixes.apply_fixes, so extracting it into a Topic MOC breaks Phase 2.
+NON_TOPIC_SECTIONS = {"Recently Added", "Reports", "Topic MOCs", "Canonical Tag Guidance",
+                      "Freshness Rules", "Library Structure", "Purpose", "00 MOC"}
+
 
 @dataclass
 class MOCResult:
@@ -105,7 +111,9 @@ def _find_topic_moc_candidates(content: str) -> list:
     section_slugs = []
 
     def flush():
-        if current_section and len(section_slugs) > TOPIC_MOC_THRESHOLD:
+        if (current_section
+                and current_section not in NON_TOPIC_SECTIONS
+                and len(section_slugs) > TOPIC_MOC_THRESHOLD):
             safe_name = re.sub(r"[^\w\s-]", "", current_section).strip()
             candidates.append({
                 "section": current_section,
