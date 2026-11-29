@@ -803,9 +803,18 @@
           "note_path": "Podcasts/Limitless/2026-11-26 - 5 Things to Be Thankful for in AI Jensen's Return, Open Source, Google's Comeback and the Biggest IPO Ever.md",
           "processed_at": "2026-11-27T07:12:21.970978+00:00",
           "status": "completed"
+        },
+        "3ed0c476-5394-4755-b88d-bf791db24d4c": {
+          "title": "The Rise and Fall of Leopold Aschenbrenner: How AI's Best Trader Lost $35 Billion",
+          "published": "2026-11-27",
+          "audio_url": "https://media.transistor.fm/8a1b2aee/5607c0e0.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-27 - The Rise and Fall of Leopold Aschenbrenner How AI's Best Trader Lost $35 Billion.md",
+          "note_path": "Podcasts/Limitless/2026-11-27 - The Rise and Fall of Leopold Aschenbrenner How AI's Best Trader Lost $35 Billion.md",
+          "processed_at": "2026-11-29T07:13:32.381064+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-26"
+      "latest_published": "2026-11-27"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1360,9 +1369,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-26 - Thanksgiving Special The Moments That Almost Ended Us (And Why We’re Grateful)  EP 316.md",
           "processed_at": "2026-11-27T07:21:16.132700+00:00",
           "status": "completed"
+        },
+        "8e5a46da-e932-11f1-82ed-63952dc62396": {
+          "title": "Can the GLP-1 Market Outpace the AI Market? Inside the Coming Longevity Boom With David Sinclair | #317",
+          "published": "2026-11-28",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS4358873203.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-28 - Can the GLP-1 Market Outpace the AI Market Inside the Coming Longevity Boom With David Sinclair  317.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-28 - Can the GLP-1 Market Outpace the AI Market Inside the Coming Longevity Boom With David Sinclair  317.md",
+          "processed_at": "2026-11-29T07:33:49.796355+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-26"
+      "latest_published": "2026-11-28"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
