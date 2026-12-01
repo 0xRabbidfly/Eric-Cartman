@@ -812,9 +812,18 @@
           "note_path": "Podcasts/Limitless/2026-11-27 - The Rise and Fall of Leopold Aschenbrenner How AI's Best Trader Lost $35 Billion.md",
           "processed_at": "2026-11-29T07:13:32.381064+00:00",
           "status": "completed"
+        },
+        "32921dd5-011c-4bf0-98ee-53c2e82b4d04": {
+          "title": "Elon Musk's Biggest Bet: Why SpaceX and Tesla Together Are the Most Complete Play on AI",
+          "published": "2026-11-30",
+          "audio_url": "https://media.transistor.fm/a5ef1a69/dffedfe5.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-11-30 - Elon Musk's Biggest Bet Why SpaceX and Tesla Together Are the Most Complete Play on AI.md",
+          "note_path": "Podcasts/Limitless/2026-11-30 - Elon Musk's Biggest Bet Why SpaceX and Tesla Together Are the Most Complete Play on AI.md",
+          "processed_at": "2026-12-01T07:14:25.503357+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-27"
+      "latest_published": "2026-11-30"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -2067,9 +2076,18 @@
           "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-11-16 - This Test Predicts How Long You’ll Live Steve Horvath  Lifespan with Dr. David Sinclair - S2, Ep. 13.md",
           "processed_at": "2026-11-23T07:37:42.558933+00:00",
           "status": "completed"
+        },
+        "085be2f0-ece3-11f1-acc2-07fe279aac80": {
+          "title": "A Daily Pill to Make You Younger: Alex Zhavoronkov | Lifespan with Dr. David Sinclair - S2, Ep. 14",
+          "published": "2026-11-30",
+          "audio_url": "https://traffic.megaphone.fm/NUOAC5461049148.mp3",
+          "transcript_path": "Podcasts/Lifespan with Dr. David Sinclair/transcripts/2026-11-30 - A Daily Pill to Make You Younger Alex Zhavoronkov  Lifespan with Dr. David Sinclair - S2, Ep. 14.md",
+          "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-11-30 - A Daily Pill to Make You Younger Alex Zhavoronkov  Lifespan with Dr. David Sinclair - S2, Ep. 14.md",
+          "processed_at": "2026-12-01T07:36:42.674923+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-16"
+      "latest_published": "2026-11-30"
     }
   }
 }
