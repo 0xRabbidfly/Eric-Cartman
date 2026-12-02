@@ -821,9 +821,18 @@
           "note_path": "Podcasts/Limitless/2026-11-30 - Elon Musk's Biggest Bet Why SpaceX and Tesla Together Are the Most Complete Play on AI.md",
           "processed_at": "2026-12-01T07:14:25.503357+00:00",
           "status": "completed"
+        },
+        "e19cf0bf-6c55-45d0-a1ee-801885bf3eea": {
+          "title": "AI Found a Crack in Quantum-Proof Encryption: What the Anthropic Rumor Really Means",
+          "published": "2026-12-01",
+          "audio_url": "https://media.transistor.fm/1a16a52e/d6c55f69.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-01 - AI Found a Crack in Quantum-Proof Encryption What the Anthropic Rumor Really Means.md",
+          "note_path": "Podcasts/Limitless/2026-12-01 - AI Found a Crack in Quantum-Proof Encryption What the Anthropic Rumor Really Means.md",
+          "processed_at": "2026-12-02T07:13:06.181999+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-30"
+      "latest_published": "2026-12-01"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
