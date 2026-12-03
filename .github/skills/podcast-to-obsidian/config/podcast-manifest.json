@@ -830,9 +830,18 @@
           "note_path": "Podcasts/Limitless/2026-12-01 - AI Found a Crack in Quantum-Proof Encryption What the Anthropic Rumor Really Means.md",
           "processed_at": "2026-12-02T07:13:06.181999+00:00",
           "status": "completed"
+        },
+        "a5564b42-3248-45d6-98c5-2a6c8310ae1c": {
+          "title": "I Was Wrong About Google: How Gemini Neon, TPUs and Sergey Brin Put Google at Number Two in AI",
+          "published": "2026-12-02",
+          "audio_url": "https://media.transistor.fm/976ec201/8ebde573.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-02 - I Was Wrong About Google How Gemini Neon, TPUs and Sergey Brin Put Google at Number Two in AI.md",
+          "note_path": "Podcasts/Limitless/2026-12-02 - I Was Wrong About Google How Gemini Neon, TPUs and Sergey Brin Put Google at Number Two in AI.md",
+          "processed_at": "2026-12-03T07:13:56.735686+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-01"
+      "latest_published": "2026-12-02"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1396,9 +1405,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-28 - Can the GLP-1 Market Outpace the AI Market Inside the Coming Longevity Boom With David Sinclair  317.md",
           "processed_at": "2026-11-29T07:33:49.796355+00:00",
           "status": "completed"
+        },
+        "8e991186-ee68-11f1-b5b1-4b88e9dd4557": {
+          "title": "Can AI Hack Everything? Inside Cybersecurity’s COVID Moment | EP #318",
+          "published": "2026-12-02",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS9495870385.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-02 - Can AI Hack Everything Inside Cybersecurity’s COVID Moment  EP 318.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-02 - Can AI Hack Everything Inside Cybersecurity’s COVID Moment  EP 318.md",
+          "processed_at": "2026-12-03T07:38:07.196470+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-28"
+      "latest_published": "2026-12-02"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
