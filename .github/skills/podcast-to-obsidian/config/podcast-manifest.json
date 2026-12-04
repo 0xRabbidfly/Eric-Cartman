@@ -194,9 +194,27 @@
           "note_path": "Podcasts/Raoul Pal The Journey Man/2026-11-02 - Crypto Is Miserable. Raoul Pal Explains Why  Drinks With Raoul Pal.md",
           "processed_at": "2026-11-21T07:25:24.191914+00:00",
           "status": "completed"
+        },
+        "c8d1e592-ee8d-11f1-852b-abc367c09469": {
+          "title": "Zcash Is What Bitcoin Was Meant to Be with Tushar Jain | Raoul Pal the Journey Man",
+          "published": "2026-12-03",
+          "audio_url": "https://www.podtrac.com/pts/redirect.mp3/chrt.fm/track/1B146C/pscrb.fm/rss/p/traffic.megaphone.fm/ADV7062501479.mp3",
+          "transcript_path": "Podcasts/Raoul Pal The Journey Man/transcripts/2026-12-03 - Zcash Is What Bitcoin Was Meant to Be with Tushar Jain  Raoul Pal the Journey Man.md",
+          "note_path": "Podcasts/Raoul Pal The Journey Man/2026-12-03 - Zcash Is What Bitcoin Was Meant to Be with Tushar Jain  Raoul Pal the Journey Man.md",
+          "processed_at": "2026-12-04T07:29:59.987201+00:00",
+          "status": "completed"
+        },
+        "0b465ece-e8f5-11f1-ac8b-2fc99ea6ad85": {
+          "title": "Solana’s Next Big Move: The Future of Finance | Anatoly Yakovenko at Breakpoint 2026 in London",
+          "published": "2026-11-26",
+          "audio_url": "https://www.podtrac.com/pts/redirect.mp3/chrt.fm/track/1B146C/pscrb.fm/rss/p/traffic.megaphone.fm/ADV1805668209.mp3",
+          "transcript_path": "Podcasts/Raoul Pal The Journey Man/transcripts/2026-11-26 - Solana’s Next Big Move The Future of Finance  Anatoly Yakovenko at Breakpoint 2026 in London.md",
+          "note_path": "Podcasts/Raoul Pal The Journey Man/2026-11-26 - Solana’s Next Big Move The Future of Finance  Anatoly Yakovenko at Breakpoint 2026 in London.md",
+          "processed_at": "2026-12-04T07:30:00.089499+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-19"
+      "latest_published": "2026-12-03"
     },
     "lex-fridman-podcast": {
       "name": "Lex Fridman Podcast",
