@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from lib import rss, note_generator as ng  # noqa: E402
 from lib import manifest as mf  # noqa: E402
+from lib import loop_detect as ld  # noqa: E402
 import pipeline  # noqa: E402
 
 failures = []
@@ -139,6 +140,131 @@ check("old audio swept", not old.exists())
 check("stale .part swept", not part.exists())
 check("recent audio kept", fresh.exists())
 check("non-mp3 formats covered", n == 2, f"removed {n}")
+
+
+print("\n[8] Whisper repetition-loop detection")
+latch = "Quote, I am honored to return to NVIDIA and lead this company again."
+check("sentence latch is rejected",
+      ld.analyze("\n".join([latch] * 30))["verdict"] == ld.CORRUPT)
+clean_body = [f"Line {i} of ordinary conversation about chips and models."
+              for i in range(400)]
+# A host really does say this several times in a long interview, scattered
+# rather than back to back -- which is what separates filler from a latch.
+filler = "I think that's a good question."
+scattered = list(clean_body)
+for pos in range(20, 320, 50):
+    scattered.insert(pos, filler)
+check("scattered filler is not a loop",
+      ld.analyze("\n".join(scattered))["verdict"] == ld.CLEAN,
+      ld.describe(ld.analyze("\n".join(scattered))))
+check("ordinary transcript is clean",
+      ld.analyze("\n".join(clean_body))["verdict"] == ld.CLEAN)
+clean_body = "\n".join(clean_body)
+# The real 2026-11-24 shape: ~46% of words one repeated sentence.
+mixed = ld.analyze("\n".join([latch] * 97 + clean_body.splitlines()))
+check("redundant words counted", mixed["redundant_words"] > 1000, str(mixed))
+check("less looped attempt wins",
+      ld.is_better({"loop_ratio": 0.01, "max_run": 2},
+                   {"loop_ratio": 0.45, "max_run": 97}))
+check("more words does not beat less looping",
+      not ld.is_better({"loop_ratio": 0.45, "max_run": 97},
+                       {"loop_ratio": 0.01, "max_run": 2}))
+
+
+print("\n[9] Fair queueing across shows")
+
+
+class _Ep:
+    def __init__(self, published, title="t"):
+        self.published, self.title = published, title
+
+
+# The real starvation case: a daily show and two weeklies, budget of 2.
+detected = {
+    "limitless": [_Ep("2026-12-04"), _Ep("2026-12-03")],
+    "pragmatic": [_Ep("2026-12-02")],
+    "no-priors": [_Ep("2026-12-03")],
+}
+q = pipeline._fair_queue(detected, 2)
+check("budget is not monopolised by one show", len(q) == 2, str(list(q)))
+check("longest-waiting show gets a slot", "pragmatic" in q, str(list(q)))
+check("daily show still gets one", "limitless" in q, str(list(q)))
+
+# Within a show the oldest must go first, or the watermark steps over the rest.
+one = pipeline._fair_queue({"limitless": [_Ep("2026-12-04"), _Ep("2026-12-03")]}, 1)
+check("oldest episode processed first",
+      one["limitless"][0].published == "2026-12-03",
+      one["limitless"][0].published)
+
+full = pipeline._fair_queue(detected, 9)
+check("ample budget takes everything",
+      sum(len(v) for v in full.values()) == 4, str(full))
+check("no budget still sorts oldest first",
+      list(pipeline._fair_queue(detected, None))[0] == "pragmatic")
+
+
+print("\n[11] Episode removal survives the save-time merge")
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as _td:
+    _mp = Path(_td) / "m.json"
+    _m = mf.Manifest(_mp)
+    _m.add_show("s1", "Show One", "http://x/feed")
+    _m.mark_episode("s1", "ep1", title="A", published="2026-01-01",
+                    status="completed")
+    _m.mark_episode("s1", "ep2", title="B", published="2026-01-02",
+                    status="completed")
+    _m.save()
+    check("two episodes recorded",
+          len(mf.Manifest(_mp).get_show("s1")["episodes"]) == 2)
+
+    # save() re-reads disk and unions episodes, so a bare `del` is undone and
+    # --retry-failed / --reset-looped silently do nothing. remove_episode
+    # tombstones the removal so it survives the merge.
+    _m2 = mf.Manifest(_mp)
+    check("remove_episode reports the entry existed",
+          _m2.remove_episode("s1", "ep1") is True)
+    _m2.save()
+    _after = mf.Manifest(_mp).get_show("s1")["episodes"]
+    check("removed episode stays removed after merge",
+          "ep1" not in _after, str(list(_after)))
+    check("the other episode is untouched", "ep2" in _after, str(list(_after)))
+
+    # A plain del must still be shown to be insufficient, so nobody reverts it.
+    _m3 = mf.Manifest(_mp)
+    del _m3._data["shows"]["s1"]["episodes"]["ep2"]
+    _m3.save()
+    check("bare del is resurrected by the merge (why tombstones exist)",
+          "ep2" in mf.Manifest(_mp).get_show("s1")["episodes"])
+
+
+print("\n[10] Production import path for lib modules")
+# pipeline.py loads lib/*.py by FILE PATH via _load_module, which leaves the
+# module with no parent package and never puts lib/ on sys.path. Importing
+# through `from lib import ...` (as this selftest does) exercises a different
+# mechanism entirely, so a lib-to-lib import can pass every check here and
+# still crash the pipeline at Step 3. It did exactly that once.
+_prod = pipeline._load_module("p2o_transcriber_probe",
+                              Path(__file__).parent / "lib" / "transcriber.py")
+check("transcriber loads the way the pipeline loads it",
+      hasattr(_prod, "loop_detect") and hasattr(_prod, "_check_transcript_loops"))
+check("its loop_detect is the real module",
+      _prod.loop_detect.analyze("a b c")["verdict"] == ld.CLEAN)
+_prod_ng = pipeline._load_module("p2o_note_generator_probe",
+                                 Path(__file__).parent / "lib" / "note_generator.py")
+check("note_generator loads the way the pipeline loads it",
+      hasattr(_prod_ng, "generate_note"))
+check("note frontmatter records the summary backend",
+      "summary_backend: xai" in _prod_ng.generate_note(
+          {"show_name": "S", "title": "T", "published": "2026-01-01"},
+          "transcript",
+          ai_summary={"tldr": "x", "key_ideas": [], "deep_dives": [],
+                      "quotes": [], "backlinks": {}, "_backend": "xai"}))
+check("a pre-generated summary is labelled, not blank",
+      "summary_backend: pregenerated" in _prod_ng.generate_note(
+          {"show_name": "S", "title": "T", "published": "2026-01-01"},
+          "transcript",
+          ai_summary={"tldr": "x", "key_ideas": [], "deep_dives": [],
+                      "quotes": [], "backlinks": {}}))
 
 print()
 if failures:

@@ -6,7 +6,7 @@ user-invocable: true
 disable-model-invocation: false
 metadata:
   author: 0xrabbidfly
-  version: "1.10.2"
+  version: "1.10.7"
 ---
 
 # Obsidian Linked Research
@@ -95,7 +95,12 @@ it sits outside the project directory, so they ask for permission too (a
 dedup grep and note read inside a one-shot Python script via the wrapper or
 `Path(ob._vault_path)`. Downloaded images are the exception worth keeping: save
 inspection copies under the repo (e.g. `_tmp_img_x/`) so `Read` can open them
-without a prompt, then download the keepers into the vault.
+without a prompt, then download the keepers into the vault. The same goes for
+long script output: past roughly 30 KB the harness shows a 2 KB preview and
+saves the rest under `~/.claude/projects/.../tool-results/`, outside the repo.
+A full MOC dump plus a tag index, or a release body, crosses that easily (three
+times on 2026-11-14). Have the script write to `_tmp_<name>_out.txt` in the repo
+and `Read` that, or print only the slices you need.
 
 ### Degraded mode — Obsidian not running
 
@@ -350,10 +355,20 @@ If the result contains an `"error"` key, report it to the user and stop.
 > `browser_evaluate` to read `meta[property="og:image"]` (the hero for Step 3b),
 > and finish with `browser_close()`. `fetch.py` still counts as the canonical
 > attempt for Rule 1. Record the 403 in the note's `## Scope Boundary`.
+>
+> **US government sites do the same (2026-12-03).** cisa.gov and nsa.gov returned
+> 403 to `fetch.py`; Playwright loaded both. The snapshot may be saved to a file
+> instead of returned, so pull `main.innerText` and links with `browser_evaluate`
+> and its `filename` argument. `media.defense.gov` PDFs also refuse `urllib`:
+> use `firecrawl_scrape` with `parsers: ["pdf"]`.
 
 > **Transient retry**: If the error is `"No JSON in response"` for a tweet URL, retry once — the xAI Responses API occasionally returns a top-level array `[{...}]` instead of a plain `{...}` object; a second call usually returns the plain object. If it fails twice, report to the user.
 
-> **X/Twitter fallback dead-ends**: Do NOT try Playwright for x.com URLs — it returns a login wall for unauthenticated sessions. Do NOT try Firecrawl — it explicitly does not support x.com. The only supported path for tweet content is `fetch.py` via the xAI `x_search` tool.
+> **X/Twitter fallbacks**: `fetch.py` (xAI `x_search`) is the canonical path for tweet content. Do NOT try Firecrawl — it does not support x.com. Ordinary tweets and threads may hit a login wall in Playwright, so don't use it for them.
+>
+> **X Articles can come back as prose only, with no `needs_browser` flag.** On 2026-11-30 a 12-minute Article returned its full text but `image_urls: []` and none of its 23 code blocks. Signs: long article-style `text` with sentences that lead into nothing ("Here's a real list…", "Step 3."). Then open the **tweet URL** logged out with `browser_navigate` (it rendered), wait about 6s, and `browser_evaluate` on `[data-testid="twitterArticleReadView"]`, returning `innerText`, each `pre`'s `innerText`, and `img[src*="pbs.twimg.com/media"]`. Pass `filename` so the JSON lands in a file, then insert code into the note from that JSON rather than retyping it. A linked-article cover card can appear among the images; inspect before embedding.
+>
+> **Run published code before repeating its guarantees.** When an article ships short scripts (gates, hooks), read them in full, then run them in a disposable directory with `python -I` and a passing control per scenario. On the same capture the commit and stop gates failed most of the article's claims, which prose review alone would have recorded as fact.
 
 **Enrichment pass for long-form sources — expect this, don't treat it as an exception.**
 
@@ -394,7 +409,10 @@ complete and needs no enrichment. Then:
 > the paywall even in the delivered email, so a free-tier body may stop mid-issue —
 > check before trusting it as complete.
 - **Static HTML page (no paywall, no JS rendering)** → re-run `fetch.py "<url>" --max-chars 0` first. It is the same stdlib strip without the cap, so you get the publisher's actual text rather than a summary. Measured 2026-10-09: anthropic.com/news returned 17.5k chars, the whole article.
-- **GitHub repository URL** → the under-cap check gives a false "complete". `fetch.py` returns the README landing text plus GitHub nav chrome, and for a skill, tool or library repo the substance sits in the files (`SKILL.md`, `references/`, docs). Captured 2026-10-31: `heydamir/unslop` returned 5.7k chars of README, while the skill itself was 31 KB plus 29 KB of references. List the tree with `https://api.github.com/repos/<owner>/<repo>/git/trees/<branch>?recursive=1` (unauthenticated, via `urllib` — `gh` is not on the Git Bash PATH), read the key files from `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>` into a fresh `_tmp_<slug>_src/` directory, and take metadata (created date, stars, license, commits) from `/repos/<owner>/<repo>` and `/commits`. `fetch.py`'s `image_urls` for GitHub are mostly site chrome (`githubassets.com`, avatars). Only a repo-hosted `raw/` image is content.
+- **GitHub repository URL** → the under-cap check gives a false "complete". `fetch.py` returns the README landing text plus GitHub nav chrome, and for a skill, tool or library repo the substance sits in the files (`SKILL.md`, `references/`, docs). Captured 2026-10-31: `heydamir/unslop` returned 5.7k chars of README, while the skill itself was 31 KB plus 29 KB of references. List the tree with `https://api.github.com/repos/<owner>/<repo>/git/trees/<branch>?recursive=1` (unauthenticated, via `urllib` — `gh` is not on the Git Bash PATH), read the key files from `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>` into a fresh `_tmp_<slug>_src/` directory, and take metadata (created date, stars, license, commits) from `/repos/<owner>/<repo>` and `/commits`. `fetch.py`'s `image_urls` for GitHub are mostly site chrome (`githubassets.com`, avatars). Only a repo-hosted `raw/` image is content. For a large repo, concatenate the key files into `_tmp_<slug>_cat_<a|b|c>_out.txt` chunks of at most ~70 KB each before reading. `Read` stops at 25k tokens per call: on 2026-11-23 (`mattpocock/skills`, 285 tree entries, 747 KB) a 78 KB chunk needed `allow_large` and an 80 KB one still had to be paged. A README banner is usually a `res.cloudinary.com` or similar `<img>` in the raw `README.md`, proxied through `camo.githubusercontent.com` in `image_urls`; take the origin URL from the README.
+- **Hugging Face collection or model URL** → the under-cap check gives a false "complete" here as well. A collection page is only a list of repo names, and a model page is nav chrome around the card. Captured 2026-11-06: `pfnet/plamo-3-translate` returned 2.9k chars naming 28 repos and nothing else. Use the unauthenticated API (`urllib`): `https://huggingface.co/api/collections/<owner>/<slug-with-id>` for the description, `https://huggingface.co/api/models/<owner>/<repo>` for `createdAt`, downloads, likes and `cardData` (license, languages), and `https://huggingface.co/<owner>/<repo>/raw/main/README.md` for the card. For a family of sizes, read one base card in full and pull only per-variant metadata, because the cards are near-identical. Cards usually link a tech blog, so run that through `fetch.py --max-chars 0` for training details. Card figures live at `https://huggingface.co/<owner>/<repo>/resolve/main/<path>`. The `cdn-thumbnails` social image in `image_urls` is just a title card.
+- **Release announcement post** (a project blog announcing a version) → the post is complete and still not the content. Captured 2026-11-14: the Hugging Face blog for llama.cpp v1.0.0 was under 4k chars of process (versioning rules, channels) and named no breaking change, while the linked GitHub release notes listed 35 removed functions and the server security changes. Pull the link targets out of the article HTML (`fetch.py` drops hrefs), then read each release body from `https://api.github.com/repos/<owner>/<repo>/releases/tags/<tag>` (unauthenticated `urllib`). Bodies run 20–30k chars, so print them in slices. Run any linked discussion through `fetch.py --max-chars 0`. Keep blog claims and release-note facts in separate sections of the note. On a Hugging Face blog, `--max-chars 0` also returns the comment thread as raw JSON (22k of 26.6k chars here); the article ends at `More from this author`.
+- **claude.dev blog post** → read the page's own markdown twin at `https://claude.dev/blog/<slug>.md` (the "Copy markdown" link; one `urllib` GET with a browser `User-Agent`). It keeps tables, code fences, numbered lists and link targets, all of which `fetch.py --max-chars 0` flattens into one line. Captured 2026-11-25 (`the-work-after-you-open-a-pr`): the flattened text ran a four-step numbered list together and the draft note merged two of the steps; the `.md` showed the boundaries. Print only the slices you need (`grep '^|'` for tables, the fenced blocks) and still run `fetch.py` for `image_urls`. These posts' `og.png` is a title card, and that post had no body figures.
 - **Article / essay / blog post** → `WebFetch` (Claude Code tool) or `fetch_webpage` on the same URL to recover the article structure.
 - **WebFetch output is a small model's paraphrase, so it can't be the source for figures or quotes.** On 2026-10-09 its outline turned the article's *"in some rare cases, this might take decades"* into "years". Use WebFetch for headings and structure only. Check every number, date, name and quoted phrase against the `--max-chars 0` text (or the email body) before it goes in the note.
 - **Very long or many-sectioned source** (academic paper, full podcast transcript, multi-part essay) → go **straight** to a general-purpose sub-agent with `WebFetch` and ask it to extract all major sections. Do not burn a round-trip on a plain `WebFetch` first; it will return an overview, not the sections.
@@ -489,7 +507,10 @@ Think through the content and produce this structure internally:
 - `key_takeaways_table`: 4-8 rows. Each "lesson" is a short label; "detail" is
   the specific, non-obvious insight. Avoid generic platitudes.
 - `relevance_to_repo`: Connect the content to this repo's architecture, skills,
-  or workflow patterns. Be specific.
+  or workflow patterns. Be specific. Check every factual claim about this repo
+  against the filesystem first (`Grep` the frontmatter, count the lines). On
+  2026-11-23 a drafted line said our skills default to
+  `disable-model-invocation: false`; a `Grep` showed 14 of 23 set it to `true`.
 - `related_notes`: Use `[[wiki-link]]` format to connect to other Library notes.
 - `master_moc_section`: prefer an existing folder section in `🗺️ MOC - Research Library`; also use `Recently Added`
 - `topic_moc`: optional; only set this if the note clearly belongs to a subordinate topic MOC such as `🤖 MOC - AI Agent Development`
@@ -807,6 +828,19 @@ image or author avatar), place it just below the metadata header block.
 > betray you…"*) may be used **only** when the pairing is unambiguous. State any
 > remaining omission in a `## Scope Boundary` section rather than silently
 > dropping the figures.
+>
+> **Read the page's own `alt` text and `<figcaption>`s first.** `fetch.py` drops
+> them, but the raw HTML often has both, in document order. Captured 2026-11-14:
+> an anthropic.com/research post returned 9 bare `image_urls`, and one `urllib`
+> GET of the page gave a full-sentence `alt` for all 8 body images plus 7
+> `<figcaption>`s, which settled every placement and supplied figure details the
+> prose omits. Take `<img ... alt="...">` and `<figcaption>` from inside `<main>`
+> (run `html.unescape` on them), and pull `<a href>` targets in the same pass,
+> since `fetch.py` drops those too. The figcaptions also appear inline in
+> `fetch.py`'s `content`, so the position of each caption in the text tells you
+> which section the figure belongs to. Opening one image with `Read` to confirm is
+> enough. The `og:image` there was a social card that is not in the article body;
+> the header illustration is the first `<img>` in `<main>`.
 
 ### Step 3b — Download Images
 
@@ -856,6 +890,14 @@ Use `![[{slug}-1.jpg]]` in the note to embed them.
 >
 > Same rule applies to any one-liner: prefer a temp script over `python -c` whenever the payload
 > contains `$`, backticks, or nested quotes.
+
+> **`assets.claude.com` URLs ask for WebP (anthropic.com, 2026-11-14).** They come
+> back as `<hash>.png?w=3840&q=75&fm=webp&fit=max`: a `.png` name with a
+> `fm=webp` transform at 3840 px wide. Rewrite the query to
+> `?w=1600&q=80&fm=png&fit=max` before calling `download_images`, so the saved
+> `.png` holds PNG bytes at a sane size (70–115 KB each here). `.jpg` assets can
+> be fetched with the query stripped. What the unmodified URL saves was not
+> checked.
 
 > **PowerShell `>` redirection writes UTF-16LE with a BOM.** Redirecting `fetch.py`
 > stdout to a file (`python fetch.py "<url>" > out.json`) produces a file that
@@ -1077,6 +1119,17 @@ pruning applied, then append the new entry.
 
 If a topic MOC clearly applies, update it secondarily after the master MOC is
 current. The master MOC remains authoritative for canonical tags and library-wide freshness.
+
+> **Topic MOC entries go at the top of the section list, not in alphabetical
+> order.** Under each `## <bucket>` heading, the list starts with a
+> **newest-first** block of recent captures, followed by an older alphabetical
+> run. An alphabetical insert therefore lands in the wrong place: on 2026-11-06 it
+> put the entry between two recent notes, after one from 11-02. Find the section
+> heading, then insert before its **first** `- [[` line, using computed line
+> indices rather than an anchor string (the master and topic MOCs list different
+> members, which broke an anchor on 2026-10-06). The master MOC's folder
+> sections carry a `See: [[📍 MOC - ...]] — N notes` count. Bump it by one when
+> the new note lands in that bucket.
 
 ### Step 6 — Open in Obsidian (optional)
 

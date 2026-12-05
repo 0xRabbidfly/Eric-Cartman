@@ -111,6 +111,95 @@ def _prune_old_logs(log_dir: Path, keep: int = _LOG_RETENTION) -> None:
         pass  # logging must never break the run
 
 
+def _prune_work_root(work_dir: Path, keep: int = 4) -> None:
+    """Rotate the detached-run logs and pid files in the .work root.
+
+    Only .work/logs/ was ever rotated.  Everything a detached or scheduled
+    invocation leaves at the top level -- sched-*.log, sched-*.err and the
+    pid files -- accumulated untouched; the oldest found during this work
+    dated from a month earlier.  Keeps the newest `keep` sched pairs and
+    drops pid files that no longer point at a live process.
+    """
+    try:
+        for pattern in ("sched-*.log", "sched-*.err"):
+            files = sorted(work_dir.glob(pattern),
+                           key=lambda p: p.stat().st_mtime, reverse=True)
+            for stale in files[keep:]:
+                stale.unlink(missing_ok=True)
+
+        for pid_file in work_dir.glob("*_pid.txt"):
+            # A pid file is a breadcrumb for a detached run; once that process
+            # is gone it is just litter. Unparseable ones are litter too.
+            try:
+                pid = int(pid_file.read_text(encoding="utf-8").strip())
+            except (ValueError, OSError):
+                pid_file.unlink(missing_ok=True)
+                continue
+            if not _pid_alive(pid):
+                pid_file.unlink(missing_ok=True)
+    except Exception:
+        pass  # housekeeping must never break the run
+
+
+def _pid_alive(pid: int) -> bool:
+    """True if `pid` is a live process on this machine."""
+    if pid <= 0:
+        return False
+    try:
+        if sys.platform == "win32":
+            out = subprocess.run(
+                ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+                capture_output=True, text=True, timeout=10,
+            )
+            return str(pid) in (out.stdout or "")
+        os.kill(pid, 0)
+        return True
+    except Exception:
+        return False
+
+
+_HEARTBEAT_NAME = "last-run.json"
+
+
+def _read_heartbeat(work_dir: Path) -> Optional[datetime]:
+    try:
+        raw = json.loads((work_dir / _HEARTBEAT_NAME).read_text(encoding="utf-8"))
+        return datetime.fromisoformat(raw["finished_at"])
+    except Exception:
+        return None
+
+
+def _write_heartbeat(work_dir: Path, episodes_written: int) -> None:
+    """Record that a run reached the end, for the next run to check."""
+    try:
+        (work_dir / _HEARTBEAT_NAME).write_text(json.dumps({
+            "finished_at": datetime.now(timezone.utc).isoformat(),
+            "episodes_written": episodes_written,
+        }, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _warn_if_run_missed(work_dir: Path, max_gap_hours: int = 36) -> None:
+    """Report a gap since the last completed run.
+
+    A scheduled run that never fires leaves nothing behind -- no log, no
+    failure, no manifest change.  One vanished entirely on 2026-11-28 and was
+    only noticed by auditing log filenames weeks later.  Comparing against
+    the previous run's own timestamp is what makes the gap visible from
+    inside the next run.
+    """
+    last = _read_heartbeat(work_dir)
+    if last is None:
+        return
+    gap = datetime.now(timezone.utc) - last
+    hours = gap.total_seconds() / 3600
+    if hours > max_gap_hours:
+        print(f"  [missed-run] Last completed run was {hours:.0f}h ago "
+              f"({last.strftime('%Y-%m-%d %H:%M UTC')}) — at least one "
+              f"scheduled run did not fire.")
+
+
 def _start_run_log() -> Optional[Path]:
     """Tee stdout/stderr to a timestamped file under .work/logs/.
 
@@ -131,6 +220,7 @@ def _start_run_log() -> Optional[Path]:
         sys.stderr = _Tee(sys.stderr, handle)
 
         _prune_old_logs(log_dir)
+        _prune_work_root(work_dir)
         return log_path
     except Exception as e:
         print(f"  [warn] Could not open run log: {e}")
@@ -1306,6 +1396,115 @@ class RunLock:
 # Main pipeline
 # ---------------------------------------------------------------------------
 
+def _sort_oldest_first(
+    new_episodes: Dict[str, List[Episode]],
+) -> Dict[str, List[Episode]]:
+    """Order each show's pending episodes oldest first.
+
+    Feeds arrive newest first, and every cap in this pipeline keeps a list's
+    head.  Combined with a watermark that moves to ``max(published)`` on
+    success, that silently destroys work: process the newer of a show's two
+    new episodes and the watermark jumps past the older one, which then fails
+    the "newer than watermark" gate on every future run.  Nothing reports it,
+    because from detection's point of view the episode is simply historical.
+
+    Taking the oldest first makes the watermark advance one step at a time, so
+    an episode deferred by a cap is still ahead of the watermark next run.
+    """
+    ordered: Dict[str, List[Episode]] = {}
+    for show_id, episodes in new_episodes.items():
+        ordered[show_id] = sorted(
+            episodes, key=lambda e: (e.published or "", e.title or "")
+        )
+    return ordered
+
+
+def _fair_queue(
+    new_episodes: Dict[str, List[Episode]], global_max: Optional[int],
+) -> Dict[str, List[Episode]]:
+    """Spend the global budget round-robin across shows, oldest first.
+
+    The old behaviour walked shows in config order and let each take as much
+    of the budget as it wanted.  Limitless sits second in the config and
+    publishes about five times a week, so on any day it had two new episodes
+    it consumed a ``--global-max-episodes 2`` budget entirely.  The Pragmatic
+    Engineer and No Priors episodes behind it were deferred three runs
+    running, and an episode deferred past ``max_age_days`` is gone for good.
+
+    One episode per show per round means a daily show can no longer crowd out
+    a weekly one: it gets its slot, then waits its turn.
+    """
+    ordered = {sid: eps for sid, eps in _sort_oldest_first(new_episodes).items()
+               if eps}
+    if global_max is None:
+        # No budget to ration, but still oldest-show-first so the run log
+        # reads chronologically and a crash mid-run leaves the newest behind.
+        return dict(sorted(ordered.items(),
+                           key=lambda kv: kv[1][0].published or ""))
+
+    pending = {sid: list(eps) for sid, eps in ordered.items() if eps}
+    selected: Dict[str, List[Episode]] = {sid: [] for sid in pending}
+    budget = max(0, int(global_max))
+
+    while budget and pending:
+        # Each round visits the shows whose next episode is oldest first, so a
+        # tie in episode count is broken toward the longest-waiting release.
+        for show_id in sorted(pending, key=lambda s: pending[s][0].published or ""):
+            if not budget:
+                break
+            selected[show_id].append(pending[show_id].pop(0))
+            budget -= 1
+        pending = {sid: eps for sid, eps in pending.items() if eps}
+
+    chosen = {sid: eps for sid, eps in selected.items() if eps}
+    deferred = sum(
+        len(ordered[sid]) - len(chosen.get(sid, [])) for sid in ordered
+    )
+    if deferred:
+        print(f"\n  [fair-queue] Budget {global_max} spread across "
+              f"{len(chosen)} show(s); {deferred} episode(s) deferred")
+        for sid in ordered:
+            held = len(ordered[sid]) - len(chosen.get(sid, []))
+            if held:
+                print(f"    [defer] {sid}: {held} episode(s) wait for the "
+                      f"next run")
+
+    # Oldest release first, so the longest-waiting episode is also the one
+    # processed first if the run dies partway through.
+    return dict(sorted(chosen.items(), key=lambda kv: kv[1][0].published or ""))
+
+
+def _warn_near_expiry(
+    new_episodes: Dict[str, List[Episode]],
+    chosen: Dict[str, List[Episode]],
+    max_age_days: int,
+) -> None:
+    """Warn about deferred episodes approaching the age gate.
+
+    ``max_age_days`` is a silent deadline: an episode starved by the cap for
+    long enough stops being detected at all, with no failure recorded
+    anywhere.  This is the only warning before that happens.
+    """
+    if not max_age_days:
+        return
+    today = datetime.now(timezone.utc).date()
+    for show_id, episodes in new_episodes.items():
+        taken = {id(e) for e in chosen.get(show_id, [])}
+        for ep in episodes:
+            if id(ep) in taken or not ep.published:
+                continue
+            try:
+                age = (today - datetime.strptime(
+                    ep.published[:10], "%Y-%m-%d").date()).days
+            except ValueError:
+                continue
+            left = max_age_days - age
+            if left <= 7:
+                print(f"  [expiring] {show_id}: {ep.published} — "
+                      f"{ep.title[:60]!r} drops out of the detection window "
+                      f"in {left} day(s). Run --episode or raise the cap.")
+
+
 def run_pipeline(args: argparse.Namespace) -> None:
     """Execute the full podcast-to-obsidian pipeline."""
     config = load_config()
@@ -1317,6 +1516,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
     print(f"  Time: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
     stats = manifest.stats()
     print(f"  Manifest: {stats['shows']} shows, {stats['completed']} episodes processed")
+    _warn_if_run_missed(SKILL_DIR / config.get("work_dir", ".work"))
 
     # Override config with CLI args
     if args.model:
@@ -1383,14 +1583,19 @@ def run_pipeline(args: argparse.Namespace) -> None:
     # Applied here, after --episode filtering, so a targeted title match is
     # never dropped by an unrelated cap on how many *other* new episodes a
     # show turned up this run.
+    # Oldest first, so trimming a list keeps the episodes closest to the
+    # watermark and the watermark advances without stepping over anything.
+    new_episodes = _sort_oldest_first(new_episodes)
+
     max_ep = config.get("max_episodes", 5)
     for show_id, episodes in list(new_episodes.items()):
         if len(episodes) > max_ep:
             deferred = len(episodes) - max_ep
             new_episodes[show_id] = episodes[:max_ep]
             print(
-                f"  [cap] {show_id}: processing {max_ep}/{len(episodes)} "
-                f"(max_episodes={max_ep}); {deferred} deferred to a later run"
+                f"  [cap] {show_id}: processing the oldest {max_ep}/"
+                f"{len(episodes)} (max_episodes={max_ep}); "
+                f"{deferred} deferred to a later run"
             )
 
     # --- Check-only mode ---
@@ -1409,6 +1614,15 @@ def run_pipeline(args: argparse.Namespace) -> None:
     global_episodes_processed = 0
     global_max = getattr(args, "global_max_episodes", None)
     transcribed_stems: List[str] = []
+
+    # Ration the global budget fairly before any show starts downloading, so
+    # the first show in the config can no longer spend all of it.
+    detected_before_queue = new_episodes
+    new_episodes = _fair_queue(new_episodes, global_max)
+    _warn_near_expiry(
+        detected_before_queue, new_episodes, config.get("max_age_days", 30)
+    )
+
     for show_id, episodes in new_episodes.items():
         # Global cap: stop processing across all shows once we hit the limit
         if global_max is not None and global_episodes_processed >= global_max:
@@ -1502,6 +1716,10 @@ def run_pipeline(args: argparse.Namespace) -> None:
     print(f"  Manifest totals: {stats['shows']} shows, {stats['completed']} completed, {stats['failed']} failed")
 
     hand_off_to_sync(total_written, dry_run=args.dry_run)
+
+    # Stamp completion last, so the next run's missed-run check only ever
+    # compares against a run that actually reached the end.
+    _write_heartbeat(work_dir, total_written)
 
     if not args.dry_run:
         commit_manifest(
@@ -1771,12 +1989,11 @@ def cmd_retry_failed(args: argparse.Namespace) -> None:
         print(f"  • {ep['show_name']}: {ep.get('title', ep['episode_id'])}")
         print(f"    Error: {ep.get('error', 'unknown')}")
 
-    # Reset failed status so pipeline picks them up
+    # Reset failed status so pipeline picks them up. This must go through
+    # remove_episode: a bare `del` is silently undone by the episode union in
+    # Manifest.save(), which made this command a no-op.
     for ep in failed:
-        show = manifest.get_show(ep["show_id"])
-        if show and "episodes" in show:
-            if ep["episode_id"] in show["episodes"]:
-                del show["episodes"][ep["episode_id"]]
+        manifest.remove_episode(ep["show_id"], ep["episode_id"])
     manifest.save()
     commit_manifest(manifest, reason=f"reset {len(failed)} failed episode(s)",
                     enabled=not args.no_commit_manifest)
@@ -1787,6 +2004,180 @@ def cmd_retry_failed(args: argparse.Namespace) -> None:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
+def cmd_scan_loops(args: argparse.Namespace) -> None:
+    """Audit transcripts already on disk for repetition collapse.
+
+    The loop detector runs inside the worker from now on, but it cannot help
+    the back catalogue: those transcripts were written before it existed, and
+    their notes are in the vault marked ``completed``.  This walks what is on
+    disk, grades it with the same thresholds, and names the episodes whose
+    notes were built on a looped transcript.
+
+    Read-only apart from the sidecars, which are updated so the verdict
+    survives and the "already transcribed, skip it" shortcut will refuse a
+    transcript this scan rejected.
+    """
+    from lib import loop_detect
+
+    config = load_config()
+    work_dir = SKILL_DIR / config.get("work_dir", ".work")
+    transcript_dir = work_dir / "transcripts"
+    manifest = Manifest(CONFIG_DIR / "podcast-manifest.json")
+
+    # stem -> (show name, episode title, note path), via the recorded note path
+    index: Dict[str, tuple] = {}
+    for show in (manifest._data.get("shows") or {}).values():
+        for ep in (show.get("episodes") or {}).values():
+            note = ep.get("note_path") or ""
+            if note:
+                stem = Path(note).stem
+                index[stem] = (show.get("name", "?"), ep.get("title", "?"), note)
+
+    # Shows detection will not visit at all, by display name.
+    disabled_shows = {
+        (cfg or {}).get("name")
+        for cfg in (config.get("shows") or {}).values()
+        if isinstance(cfg, dict) and not cfg.get("enabled")
+    } - {None}
+
+    print("\n=== Transcript repetition audit ===\n")
+    print(f"  Thresholds: retry at run>={loop_detect.SUSPECT_MAX_RUN} or "
+          f"ratio>={loop_detect.SUSPECT_LOOP_RATIO:.0%}; "
+          f"reject at run>={loop_detect.CORRUPT_MAX_RUN} or "
+          f"ratio>={loop_detect.CORRUPT_LOOP_RATIO:.0%}\n")
+
+    buckets: Dict[str, List[tuple]] = {
+        loop_detect.CORRUPT: [], loop_detect.SUSPECT: [], loop_detect.CLEAN: [],
+    }
+    for path in sorted(transcript_dir.glob("*.txt")):
+        try:
+            stats = loop_detect.analyze(path.read_text(encoding="utf-8",
+                                                       errors="replace"))
+        except OSError as e:
+            print(f"  [warn] Could not read {path.name}: {e}")
+            continue
+        buckets[stats["verdict"]].append((path, stats))
+
+        # Persist the verdict beside the transcript, without disturbing the
+        # completion metadata already recorded there.
+        sidecar = path.with_suffix(".meta.json")
+        if sidecar.exists() and stats["verdict"] != loop_detect.CLEAN:
+            try:
+                meta = json.loads(sidecar.read_text(encoding="utf-8"))
+                meta.update({
+                    "loop_verdict": stats["verdict"],
+                    "loop_max_run": stats["max_run"],
+                    "loop_ratio": stats["loop_ratio"],
+                    "loop_redundant_words": stats["redundant_words"],
+                    "loop_offenders": stats["offenders"],
+                    "loop_scanned_at": datetime.now(timezone.utc).isoformat(),
+                })
+                sidecar.write_text(json.dumps(meta, indent=2,
+                                              ensure_ascii=False),
+                                   encoding="utf-8")
+            except Exception as e:
+                print(f"  [warn] Could not update {sidecar.name}: {e}")
+
+    total = sum(len(v) for v in buckets.values())
+    for verdict, label in ((loop_detect.CORRUPT, "REJECTED — note is unreliable"),
+                           (loop_detect.SUSPECT, "Minor repetition")):
+        rows = sorted(buckets[verdict], key=lambda r: -r[1]["loop_ratio"])
+        if not rows:
+            continue
+        print(f"  {label}: {len(rows)}")
+        for path, stats in rows:
+            show, title, note = index.get(path.stem, ("?", path.stem, ""))
+            print(f"    - {path.stem[:72]}")
+            print(f"        {loop_detect.describe(stats)}")
+            if stats["offenders"]:
+                print(f"        worst: {stats['offenders'][0]['count']}x "
+                      f"{stats['offenders'][0]['line'][:70]!r}")
+            if verdict == loop_detect.CORRUPT:
+                print(f"        show: {show}")
+                print(f"        note: {note or '(not in manifest)'}")
+                print(f"        reprocess: python {Path(__file__).name} "
+                      f"--show {show!r} --episode {title[:40]!r} "
+                      f"--backfill-since {path.stem[:10]} --max-episodes 1")
+                # Detection only walks shows enabled in config.json, so for a
+                # disabled show the command above exits 0 having done
+                # nothing. Say so rather than letting it look like a success.
+                if show in disabled_shows:
+                    print(f"        NOTE: {show!r} is disabled in "
+                          f"config.json — that command will find nothing "
+                          f"until you set enabled: true for it")
+        print()
+
+    print(f"  Scanned {total} transcripts: "
+          f"{len(buckets[loop_detect.CLEAN])} clean, "
+          f"{len(buckets[loop_detect.SUSPECT])} minor, "
+          f"{len(buckets[loop_detect.CORRUPT])} rejected")
+
+    if not buckets[loop_detect.CORRUPT]:
+        print()
+        return
+
+    if not getattr(args, "reset_looped", False):
+        print("\n  Rejected transcripts keep their vault notes for now. Note "
+              "that the reprocess commands above only work after the episode "
+              "is cleared from the manifest — re-run with --scan-loops "
+              "--reset-looped to do that, then run each command.")
+        print()
+        return
+
+    # --- Reset so the pipeline will actually reprocess them -------------
+    #
+    # Detection has two independent guards against redoing an episode: the
+    # manifest dedup (title/id already present) and the release watermark.
+    # Clearing the manifest entry defeats the first; the printed
+    # --backfill-since defeats the second. Without both, a reprocess command
+    # silently no-ops, which is how this flag came to exist.
+    print("\n  --reset-looped: clearing rejected episodes so they can be "
+          "reprocessed\n")
+    cleared = 0
+    doomed_paths: List[Path] = []
+    for path, stats in buckets[loop_detect.CORRUPT]:
+        show_id = episode_id = None
+        for sid, show in (manifest._data.get("shows") or {}).items():
+            for eid, ep in (show.get("episodes") or {}).items():
+                if Path(ep.get("note_path") or "").stem == path.stem:
+                    show_id, episode_id = sid, eid
+                    break
+            if show_id:
+                break
+
+        if show_id and episode_id:
+            manifest.remove_episode(show_id, episode_id)
+            cleared += 1
+            doomed_paths.append(path)
+            print(f"    [cleared] {show_id}: {path.stem[:60]}")
+        else:
+            print(f"    [warn] no manifest entry found for {path.stem[:60]} "
+                  f"— nothing to clear")
+
+    # Persist the manifest BEFORE deleting any transcript.
+    #
+    # Order matters: the transcript is what makes an episode findable by this
+    # scan. Delete it first and then fail to save, and the episode becomes
+    # invisible to --scan-loops while still sitting in the manifest as
+    # completed — unreachable by the very command meant to fix it. That
+    # happened once; hence this ordering.
+    if cleared:
+        manifest.save()
+        commit_manifest(manifest,
+                        reason=f"reset {cleared} looped episode(s)",
+                        enabled=not getattr(args, "no_commit_manifest", False))
+
+        for path in doomed_paths:
+            for doomed in (path, path.with_suffix(".meta.json")):
+                try:
+                    doomed.unlink(missing_ok=True)
+                except OSError as e:
+                    print(f"    [warn] could not remove {doomed.name}: {e}")
+    print(f"\n  {cleared} episode(s) cleared. Run each reprocess command "
+          f"above; the vault note is overwritten when it completes.")
+    print()
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -1864,6 +2255,18 @@ def main() -> None:
                              "--force is given.")
     parser.add_argument("--force", action="store_true",
                         help="Allow --set-watermark to lower an existing watermark")
+    parser.add_argument("--scan-loops", action="store_true",
+                        help="Audit every transcript in .work/transcripts for "
+                             "Whisper repetition collapse, then exit. Grades "
+                             "each with the same thresholds the worker uses and "
+                             "names the episodes whose notes were built on a "
+                             "looped transcript.")
+    parser.add_argument("--reset-looped", action="store_true",
+                        help="With --scan-loops: clear every rejected episode "
+                             "from the manifest and delete its looped "
+                             "transcript, so the printed reprocess commands "
+                             "actually re-run it. Without this, dedup makes "
+                             "them no-ops.")
     parser.add_argument("--add-corrections", type=str, default=None,
                         metavar='"wrong1=right1,wrong2=right2"',
                         help="Append vocabulary corrections to the glossary. "
@@ -1903,6 +2306,8 @@ def main() -> None:
             cmd_seed_watermarks(args)
         elif args.set_watermark:
             cmd_set_watermark(args)
+        elif args.scan_loops:
+            cmd_scan_loops(args)
         elif args.list_shows:
             cmd_list_shows(args)
         elif args.retry_failed:

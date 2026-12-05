@@ -6,7 +6,7 @@ user-invocable: true
 disable-model-invocation: true
 metadata:
   author: 0xrabbidfly
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Podcast → Transcript → Obsidian
@@ -292,6 +292,28 @@ python .../pipeline.py --ignore-watermark --show "Naval" --max-episodes 1
 Backfill still respects `max_episodes`, so a large archive drains in
 controlled batches rather than all at once.
 
+### Order of play: oldest first, one per show per round
+
+Two rules govern which pending episodes a capped run actually processes.
+
+**Within a show, oldest first.** Feeds arrive newest-first and every cap keeps
+the head of the list, while the watermark advances to `max(published)`. Taking
+the newer of two new episodes therefore moved the watermark past the older one,
+which then read as historical on every future run — a silent, permanent loss.
+Oldest-first makes the watermark advance one step at a time, so an episode a
+cap defers is still ahead of the watermark next run.
+
+**Across shows, round-robin.** `--global-max-episodes` used to be spent in
+config order, so a show publishing five times a week could take the whole
+budget and starve a weekly one indefinitely. `_fair_queue()` hands out one
+slot per show per round, visiting the show with the oldest pending release
+first. A run prints `[fair-queue]` and `[defer]` lines showing the split.
+
+Deferral is still not free: an episode held back long enough crosses
+`max_age_days` and drops out of detection. Any deferred episode within 7 days
+of that cutoff prints an `[expiring]` warning naming the episode and the days
+left, which is the only notice before it disappears.
+
 ### Adopting this on an existing manifest
 
 ```powershell
@@ -438,8 +460,16 @@ or the repo root.** With the default `.work`, everything lives under:
 ├── summaries/     # optional pre-generated summary JSON (see Step 6)
 ├── notes/         # intermediate .final.md build artifacts
 ├── logs/          # timestamped run logs, newest 30 retained
+├── last-run.json  # heartbeat; the next run warns if the gap exceeds 36h
+├── sched-*.log    # detached/scheduled run output, newest 4 pairs retained
 └── pipeline.lock  # PID lock held for the duration of a full run
 ```
+
+`.work/transcripts/` keeps a `.meta.json` sidecar beside each transcript
+recording completion **and** the repetition verdict (`loop_verdict`,
+`loop_max_run`, `loop_ratio`). A transcript whose verdict is `corrupt` is
+never reused by the "already transcribed, skip it" shortcut — otherwise a
+rejected run would skip straight back to the file it had just refused.
 
 Running `python .../pipeline.py` from the repo root does **not** create
 `<repo>/.work` — look under the skill directory. This has cost debugging time
@@ -537,6 +567,7 @@ Restart VS Code after configuration.
 | `--dry-run` still downloads audio and runs transcription | **P1** | Use `--check-only` for true no-side-effects preview. `--dry-run` only skips vault write (Step 7). |
 | AI summarization fails when neither Claude CLI nor OpenAI API is configured | **P1** | The pipeline fails that episode instead of silently writing a template-only note; install Claude CLI or set `OPENAI_API_KEY`. Pass `--no-ai` only if you truly want a skeleton note |
 | Pipeline downloads all new episodes per show, not just the target | **P1** | Use `--episode "title substring"` to filter, or `--max-episodes 1` |
+| Whisper repetition loops silently gut a transcript | **Fixed** | The decoder could latch onto its own last sentence and repeat it for minutes. One 78-minute episode came out 46% redundant — one sentence 97 times — and its note was written and marked `completed`. The word-count coverage check could not catch it, because the loop inflates the very count it measures. The worker now grades every transcript (`lib/loop_detect.py`), re-transcribes a flagged one with `condition_on_previous_text=False`, and the parent **fails the episode** rather than summarizing one that is still looping. `--scan-loops` audits the back catalogue |
 | Small Whisper models mangle domain jargon and proper nouns | **P1** | Default model is now `large-v3`. `base` produced "opioid models" for "open-weight models" throughout an entire episode, which then propagated into the generated note. Extend `config/vocabulary.json` for show-specific names |
 | Pipeline may exit with code 1 during large batch downloads | **P2** | Downloads and transcription now retry automatically (3x / 2x with backoff). Re-run with `--retry-failed` if they still fail |
 | Two runs at once corrupt the manifest | **Fixed** | A PID lock at `.work/pipeline.lock` refuses a second concurrent run (exit code 75). Stale locks from killed runs are reclaimed automatically. `Manifest.save()` also re-reads and merges before writing, so no run can clobber another's episodes |
@@ -544,6 +575,12 @@ Restart VS Code after configuration.
 | Worker exit code ignored; "file exists" treated as success | **Fixed** | Completion is now decided by the worker's `__META__` marker, written only after the transcript is complete. A `.meta.json` sidecar records it, and the "already transcribed, skip" shortcut requires that sidecar — a transcript left by a killed run is redone, not trusted |
 | Audio abandoned by a killed run was never cleaned up | **Fixed** | `sweep_orphan_audio()` runs at startup and removes audio and `.part` files older than 24h, across all audio formats. `--purge-orphans` ignores the age check |
 | Feeds served as ISO-8859-1/cp1252 got mojibake titles | **Fixed** | `rss._decode_feed()` honours the declared charset and treats ISO-8859-1 as cp1252 (the HTML5 rule), so curly apostrophes survive instead of becoming U+FFFD. Pre-existing `?Ts` artifacts in the manifest are historical and unaffected |
+| Every run's whisper worker exited 0xC0000409 | **Fixed** | ctranslate2's destructor ran against a CUDA context the interpreter had already started dismantling, so *every* transcription hit the "teardown crash" path and a real crash was indistinguishable from the normal one. The worker now frees the model, collects, and leaves via `os._exit(0)`. A non-zero exit means something again, and the parent reports it as unexpected |
+| A cap could strand an episode permanently | **Fixed** | Feeds arrive newest-first and every cap kept the head of the list, while the watermark advances to `max(published)`. Processing the newer of a show's two new episodes therefore moved the watermark past the older one, which then failed the "newer than watermark" gate forever, silently. Episodes are now processed **oldest first**, so the watermark advances one step at a time |
+| One show could consume the whole `--global-max-episodes` budget | **Fixed** | Shows were walked in config order, so Limitless (5 releases/week, second in the config) spent a budget of 2 on its own and starved The Pragmatic Engineer and No Priors for three consecutive runs. `_fair_queue()` now hands out the budget round-robin, one episode per show per round, oldest release first. Deferred episodes within 7 days of `max_age_days` print an `[expiring]` warning |
+| A scheduled run that never fired left no trace | **Fixed** | A missing run writes no log, no failure and no manifest change — one vanished on 2026-11-28 and was only found by auditing log filenames weeks later. Each completed run now stamps `.work/last-run.json`, and the next run prints `[missed-run]` if the gap exceeds 36h |
+| Claude CLI failures on long episodes were undiagnosable | **Fixed** | The failure log read `Claude CLI exited 1:` with nothing after the colon, because the CLI puts its error text on stdout and only stderr was captured. Both stdout and stderr are now logged with the prompt size, a failed map segment is retried once before the backend is abandoned, and the note's frontmatter records `summary_backend:` so a note written by a fallback model is identifiable in the vault |
+| Only `.work/logs/` was ever rotated | **Fixed** | `sched-*.log`/`.err` and `*_pid.txt` accumulated in the `.work` root untouched. `_prune_work_root()` keeps the newest 4 sched pairs and removes pid files whose process is gone |
 
 ## CLI Flag Reference
 
@@ -563,6 +600,7 @@ Restart VS Code after configuration.
 | `--no-commit-manifest` | Leaves the manifest uncommitted after a run | The automatic manifest commit |
 | `--set-watermark <date\|today>` | Forces the release watermark, then exits | Everything else — it's a maintenance command |
 | `--seed-watermarks` | Seeds watermarks from newest completed episode, then exits | Everything else |
+| `--scan-loops` | Audits every transcript in `.work/transcripts` for repetition collapse, grades it with the worker's thresholds, names the episodes whose notes were built on a looped transcript and prints the command to reprocess each, then exits | Everything else — it is a maintenance command. Read-only apart from updating `.meta.json` sidecars with the verdict |
 | `--backfill-since <date>` | Manual backfill from a date floor | The watermark gate |
 | `--ignore-watermark` | Manual backfill, no date gate at all | Both recency gates |
 | `--force` | Lets `--set-watermark` lower a watermark | The safety check |

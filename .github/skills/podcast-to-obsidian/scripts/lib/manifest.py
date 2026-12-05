@@ -52,6 +52,11 @@ class Manifest:
             manifest_path = skill_dir / "config" / "podcast-manifest.json"
         self.path = Path(manifest_path)
         self._data: Dict[str, Any] = self._load()
+        # Episodes this session deliberately removed, as (show_id, episode_id).
+        # The episode merge in save() is a union, so a plain `del` is undone by
+        # whatever is still on disk; without tombstones a deletion cannot
+        # survive a save at all. See _merge_with_disk.
+        self._removed: set = set()
 
     # ------------------------------------------------------------------
     # Persistence
@@ -142,8 +147,38 @@ class Manifest:
                 combined["latest_published"] = max(watermarks)
             merged_shows[show_id] = combined
 
+        # Re-apply this session's deliberate removals last.
+        #
+        # The episode merge above is a union, so it faithfully resurrects
+        # anything still present on disk — including entries this session
+        # removed on purpose. Without this step `--retry-failed` and
+        # `--scan-loops --reset-looped` both appear to work and change
+        # nothing: the delete happens in memory, save() merges it straight
+        # back, and detection then skips the episode as already processed.
+        for show_id, episode_id in self._removed:
+            show = merged_shows.get(show_id)
+            if isinstance(show, dict):
+                (show.get("episodes") or {}).pop(episode_id, None)
+
         merged["shows"] = merged_shows
         return merged
+
+    def remove_episode(self, show_id: str, episode_id: str) -> bool:
+        """Delete an episode so the pipeline will consider it new again.
+
+        Removal is tombstoned for the life of this Manifest instance, because
+        save() merges with disk and a bare `del` would not survive it.
+
+        Note this does **not** lower the show's watermark, which never moves
+        backwards: a caller reprocessing an older episode still needs
+        ``--backfill-since`` to get past the recency gate.
+        """
+        show = self._data.get("shows", {}).get(show_id)
+        existed = bool(show and episode_id in (show.get("episodes") or {}))
+        if existed:
+            del show["episodes"][episode_id]
+        self._removed.add((show_id, episode_id))
+        return existed
 
     @staticmethod
     def _empty() -> Dict[str, Any]:

@@ -16,6 +16,24 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+# loop_detect has to be reachable under all three ways this module gets
+# loaded: as part of the ``lib`` package (selftest), as a bare script, and --
+# the one that matters in production -- by file path via
+# ``pipeline._load_module``, which gives the module no parent package and
+# never puts lib/ on sys.path. Only the third form is what a real run uses,
+# so getting it wrong fails nowhere except in the pipeline itself.
+try:
+    from . import loop_detect  # package import
+except ImportError:  # pragma: no cover
+    try:
+        import loop_detect  # type: ignore  # script import (worker)
+    except ImportError:
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "p2o_loop_detect", Path(__file__).with_name("loop_detect.py"))
+        loop_detect = _ilu.module_from_spec(_spec)  # type: ignore
+        _spec.loader.exec_module(loop_detect)  # type: ignore
+
 
 # Wall-clock ceiling for a single transcription. Long-form podcasts on a
 # mid-range GPU run ~25 min for a 2h45m episode, so 30 min was too tight to be
@@ -77,13 +95,55 @@ def _check_transcript_coverage(
         words = len(transcript_path.read_text(encoding="utf-8").split())
     except Exception:
         return
+
+    # Discount words the decoder merely repeated.  A repetition loop inflates
+    # the exact count this check measures, which is how a 78-minute episode
+    # whose transcript was 46% one repeated sentence sailed past it: 9,146
+    # words looked like plenty for 78 minutes, while the real content was
+    # closer to 5,000.
+    redundant = int((meta or {}).get("loop_redundant_words") or 0)
+    effective = max(0, words - redundant)
+
     minutes = duration / 60
     expected = minutes * MIN_WORDS_PER_MINUTE
-    if words < expected:
-        print(f"  [warn] Transcript looks short: {words:,} words for "
+    if effective < expected:
+        detail = f"{words:,} words" if not redundant else (
+            f"{effective:,} real words ({words:,} less {redundant:,} repeated)")
+        print(f"  [warn] Transcript looks short: {detail} for "
               f"{minutes:.0f} min of audio "
               f"(expected at least {expected:,.0f}). "
               f"Transcription may have stopped early.")
+
+
+def _check_transcript_loops(
+    transcript_path: Path, meta: Optional[Dict[str, Any]],
+) -> None:
+    """Refuse a transcript the decoder looped its way through.
+
+    The worker already retried without previous-text conditioning before
+    reaching here, so a verdict still reading ``corrupt`` means both attempts
+    collapsed.  Raising fails just this episode: the manifest records it as
+    failed and ``--retry-failed`` picks it up, which is strictly better than
+    writing a confident note built on a sentence repeated ninety-seven times.
+    """
+    verdict = (meta or {}).get("loop_verdict")
+    if not verdict or verdict == loop_detect.CLEAN:
+        return
+
+    ratio = float((meta or {}).get("loop_ratio") or 0) * 100
+    run = (meta or {}).get("loop_max_run")
+    offenders = (meta or {}).get("loop_offenders") or []
+    worst = offenders[0].get("line") if offenders else ""
+
+    if verdict == loop_detect.CORRUPT:
+        raise RuntimeError(
+            f"Transcript is dominated by repetition after a retry "
+            f"({ratio:.1f}% redundant words, longest run {run} identical "
+            f"lines): {worst[:90]!r}. Refusing to summarize it."
+        )
+
+    print(f"  [warn] Transcript shows some repetition "
+          f"({ratio:.1f}% redundant, longest run {run}): {worst[:70]!r}")
 
 
 # ---------------------------------------------------------------------------
@@ -343,12 +403,20 @@ def transcribe(
     # note for half an episode.
     if transcript_path.exists() and transcript_path.stat().st_size > 0:
         prior = _read_transcript_meta(transcript_path)
-        if prior:
+        if prior and prior.get("loop_verdict") == loop_detect.CORRUPT:
+            # The sidecar proves the transcript *completed*, not that it is
+            # usable. A run rejected for repetition still leaves both behind,
+            # and without this the next attempt would skip straight back to
+            # the looped file it had just refused.
+            print(f"  [redo] {transcript_path.name} was rejected for "
+                  f"repetition — re-transcribing rather than reusing it")
+        elif prior:
             print(f"  [skip] Already transcribed: {transcript_path.name} "
                   f"({prior.get('segments_count', '?')} segments)")
             return transcript_path, prior
-        print(f"  [redo] Found {transcript_path.name} with no completion record "
-              f"— re-transcribing rather than trusting it")
+        else:
+            print(f"  [redo] Found {transcript_path.name} with no completion "
+                  f"record — re-transcribing rather than trusting it")
 
     print(f"  [transcribe] {audio_path.name} (engine={engine}, model={model_name})")
 
@@ -499,10 +567,15 @@ def _transcribe_faster_whisper(
             )
 
         if returncode != 0:
-            # Transcript was written and metadata emitted, so the non-zero exit
-            # is a teardown crash (CUDA/ctranslate2 commonly exit 0xC0000409).
+            # The worker now frees the model and leaves via os._exit(0), so
+            # this path should no longer be reached; it used to fire on every
+            # single run with 0xC0000409. The transcript and its metadata are
+            # both proven complete by the __META__ marker, so the result is
+            # still accepted — but it is reported as unexpected now, because
+            # that is what it is.
             print(f"  [warn] Worker exited with code {returncode} after writing "
-                  f"the transcript — treating as a teardown crash")
+                  f"the transcript — unexpected since the clean-exit fix; "
+                  f"accepting the transcript, but worth investigating")
             for line in stderr_lines[-5:]:
                 print(f"  [worker-stderr] {line}")
 
@@ -520,8 +593,12 @@ def _transcribe_faster_whisper(
             f"{transcript_path}"
         )
 
-    _check_transcript_coverage(transcript_path, meta)
+    # Sidecar first: the loop gate below can reject this episode, and the
+    # stats explaining why have to outlive the run that produced them. The
+    # audio is purged on success, so the sidecar is the only lasting record.
     _write_transcript_meta(transcript_path, meta)
+    _check_transcript_coverage(transcript_path, meta)
+    _check_transcript_loops(transcript_path, meta)
 
     size_kb = transcript_path.stat().st_size / 1024
     print(f"  [done] {transcript_path.name} ({size_kb:.1f} KB)")

@@ -573,6 +573,11 @@ def format_upgrade_guide(
 def main() -> None:
     import argparse
 
+    # The report uses non-ASCII glyphs; a cp1252 Windows console would crash on them.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(
         description="Audit Obsidian CLI ↔ wrapper coverage and track upgrades.",
     )
