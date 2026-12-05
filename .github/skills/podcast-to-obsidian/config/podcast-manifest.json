@@ -1441,6 +1441,15 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
           "processed_at": "2026-12-05T14:10:20.697528+00:00",
           "status": "completed"
+        },
+        "853cb356-878c-11f1-90e7-57fefd1be231": {
+          "title": "The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old | EP #273",
+          "published": "2026-07-24",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS3160133299.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-07-24 - The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old  EP 273.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-07-24 - The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old  EP 273.md",
+          "processed_at": "2026-12-05T14:37:29.593424+00:00",
+          "status": "completed"
         }
       },
       "latest_published": "2026-12-02"
