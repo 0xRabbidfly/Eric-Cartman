@@ -857,9 +857,27 @@
           "note_path": "Podcasts/Limitless/2026-12-02 - I Was Wrong About Google How Gemini Neon, TPUs and Sergey Brin Put Google at Number Two in AI.md",
           "processed_at": "2026-12-03T07:13:56.735686+00:00",
           "status": "completed"
+        },
+        "e1dbb8aa-6715-4cc4-8695-6c33990705cc": {
+          "title": "8 Rival Tech Giants Just Issued the Same Warning: Post-Quantum Encryption, Cloudflare's New Deadline and What It Means for Bitcoin",
+          "published": "2026-12-04",
+          "audio_url": "https://media.transistor.fm/5ee38cd4/5eb7fc2a.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-04 - 8 Rival Tech Giants Just Issued the Same Warning Post-Quantum Encryption, Cloudflare's New Deadline and What It Means.md",
+          "note_path": "Podcasts/Limitless/2026-12-04 - 8 Rival Tech Giants Just Issued the Same Warning Post-Quantum Encryption, Cloudflare's New Deadline and What It Means.md",
+          "processed_at": "2026-12-05T07:18:00.544699+00:00",
+          "status": "completed"
+        },
+        "0eaebb39-40bb-43bb-b17a-cba78d7db895": {
+          "title": "Why Jeff Bezos Gave His AI Away for Free: Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet",
+          "published": "2026-12-03",
+          "audio_url": "https://media.transistor.fm/9a282368/924cd7ef.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-03 - Why Jeff Bezos Gave His AI Away for Free Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet.md",
+          "note_path": "Podcasts/Limitless/2026-12-03 - Why Jeff Bezos Gave His AI Away for Free Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet.md",
+          "processed_at": "2026-12-05T07:18:00.567437+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-02"
+      "latest_published": "2026-12-04"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
