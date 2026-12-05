@@ -1649,9 +1649,18 @@
           "note_path": "Podcasts/The Pragmatic Engineer/2026-11-25 - How Anthropic builds software in 2026 with Katelyn Lesse.md",
           "processed_at": "2026-11-26T07:31:28.095284+00:00",
           "status": "completed"
+        },
+        "substack:post:227231684": {
+          "title": "How Ramp builds with AI",
+          "published": "2026-12-02",
+          "audio_url": "https://api.substack.com/feed/podcast/227231684/7143bb770b4eb1d6dbe3eb85f57638d0.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-12-02 - How Ramp builds with AI.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-12-02 - How Ramp builds with AI.md",
+          "processed_at": "2026-12-05T13:35:22.946893+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-25"
+      "latest_published": "2026-12-02"
     },
     "naval": {
       "name": "Naval",
@@ -1881,9 +1890,18 @@
           "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-11-19 - Superintelligence Needs the Physical World with CEO and Co-Founder of Arda Bob McGrew.md",
           "processed_at": "2026-11-23T07:21:31.647183+00:00",
           "status": "completed"
+        },
+        "aa8b54e2-eea1-11f1-a330-4bb7827505b6": {
+          "title": "Why AGI Misses the Real Manufacturing Problem with Lumaril Founders Ben Duffield and Mark Elliot",
+          "published": "2026-12-03",
+          "audio_url": "https://traffic.megaphone.fm/PDP9765743126.mp3",
+          "transcript_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/transcripts/2026-12-03 - Why AGI Misses the Real Manufacturing Problem with Lumaril Founders Ben Duffield and Mark Elliot.md",
+          "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-12-03 - Why AGI Misses the Real Manufacturing Problem with Lumaril Founders Ben Duffield and Mark Elliot.md",
+          "processed_at": "2026-12-05T13:44:01.379062+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-19"
+      "latest_published": "2026-12-03"
     },
     "cgi-conversations": {
       "name": "CGI Conversations",
