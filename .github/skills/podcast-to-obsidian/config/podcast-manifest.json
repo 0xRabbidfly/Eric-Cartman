@@ -1432,6 +1432,15 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-02 - Can AI Hack Everything Inside Cybersecurity’s COVID Moment  EP 318.md",
           "processed_at": "2026-12-03T07:38:07.196470+00:00",
           "status": "completed"
+        },
+        "5cc398a8-e822-11f1-b097-0f454450a69c": {
+          "title": "Jensen Huang Is Back: Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out | EP #315",
+          "published": "2026-11-24",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS3694191137.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
+          "processed_at": "2026-12-05T14:10:20.697528+00:00",
+          "status": "completed"
         }
       },
       "latest_published": "2026-12-02"
