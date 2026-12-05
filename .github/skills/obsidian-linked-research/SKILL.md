@@ -6,7 +6,7 @@ user-invocable: true
 disable-model-invocation: false
 metadata:
   author: 0xrabbidfly
-  version: "1.10.7"
+  version: "1.11.0"
 ---
 
 # Obsidian Linked Research
@@ -111,9 +111,27 @@ ignores this will silently build a note on empty taxonomy data.
 
 **Preflight probe (run this first, every time):**
 
-```powershell
-python -c "import sys; sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; ob=Obsidian(); r=ob.vault_info(); print('LIVE' if r.ok else 'DEGRADED'); print('vault:', ob._vault_path)"
+Write `_tmp_preflight.py` with the `Write` tool, then run `python _tmp_preflight.py`:
+
+```python
+# _tmp_preflight.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+ob = Obsidian()
+r = ob.vault_info()
+print('LIVE' if r.ok else 'DEGRADED')
+print('vault:', ob._vault_path)
 ```
+
+> **Never run this (or any other example in this skill) as `python -c "..."`.**
+> PowerShell parses the `from` in `from obsidian import Obsidian` as a reserved
+> keyword and the call dies with
+> `The 'from' keyword is not supported in this version of the language`. Every
+> Python example here is given as a one-shot `_tmp_<name>.py` script run as
+> `python _tmp_<name>.py` for exactly this reason. Delete the temp script when
+> you are done with it.
 
 `ob._vault_path` resolves from `obsidian.json` on disk and is populated **even
 when the app is closed** — use it anywhere the workflow calls for a vault path.
@@ -203,27 +221,38 @@ python .github/skills/obsidian/scripts/obsidian.py read --path "Research/Library
 Read any relevant topic MOC only after the master MOC, and only for extra domain
 context. Topic MOCs are secondary maps, not the source of truth for canonical tags.
 
-Read the current vault tag index:
+Read the current vault tag index — write `_tmp_tags.py`, then run `python _tmp_tags.py`:
 
-```powershell
-python -c "import sys; sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; print(Obsidian().tags().text)"
+```python
+# _tmp_tags.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+print(Obsidian().tags().text)
 ```
 
-List the live research-library note paths so you can see the active buckets:
+List the live research-library note paths so you can see the active buckets —
+write `_tmp_buckets.py`, then run `python _tmp_buckets.py`:
 
-```powershell
-python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; print(Obsidian().files(folder='Research/Library', ext='md').text)"
+```python
+# _tmp_buckets.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+print(Obsidian().files(folder='Research/Library', ext='md').text)
 ```
 
-> **Windows UTF-8 note**: On Windows, subprocess pipes default to the system code page (cp1252), which cannot encode emoji or non-ASCII vault paths. Always add `sys.stdout.reconfigure(encoding='utf-8')` before any `print()` call in one-liner subprocess commands, or prefer calling the Obsidian Python API directly.
+> **Windows UTF-8 note**: On Windows, subprocess pipes default to the system code page (cp1252), which cannot encode emoji or non-ASCII vault paths. Always add `sys.stdout.reconfigure(encoding='utf-8')` before any `print()` call in a script you run through the shell, and call the Obsidian Python API directly rather than squeezing it into a shell argument.
 
 > **`\u` escapes are decoded before Python ever sees them.** Tool input is JSON,
-> so writing `'️'` inside a `python -c "..."` string does **not** reach
+> so writing `'️'` inside a Python string passed as a shell argument does **not** reach
 > Python as a 6-character escape sequence — the JSON layer decodes it first and
 > sends the literal character, which then hits a cp1252 decode error on stdin.
 > Do not try to escape your way out of it. Two fixes:
 > 1. Build the character in code: `chr(0x1F5FA) + chr(0xFE0F)` — pure ASCII source, no escape survives to be mangled.
-> 2. Better: put the code in a one-shot `.py` file via the `Write` tool and run `python _tmp_x.py`.
+> 2. Better — and the documented default for every Python example in this skill: put the code in a one-shot `.py` file via the `Write` tool and run `python _tmp_x.py`.
 >
 > **Use one-shot script files, not an interactive Python REPL.** Interactive
 > REPL sessions in this workflow have died mid-run more than once (observed
@@ -234,10 +263,17 @@ python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); sys.path.insert
 
 **URL-based dedup (mandatory before fetching)**: Search for an existing note
 whose `url:` frontmatter matches the input URL. This catches duplicates even
-when the slug or folder differ. Use the Obsidian search API:
+when the slug or folder differ. Use the Obsidian search API — write
+`_tmp_dedup.py`, then run `python _tmp_dedup.py`:
 
-```powershell
-python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; r=Obsidian().search(query='<INPUT_URL>'); print(r.text if hasattr(r,'text') else r)"
+```python
+# _tmp_dedup.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+r = Obsidian().search(query='<INPUT_URL>')
+print(r.text if hasattr(r, 'text') else r)
 ```
 
 > **Note**: Obsidian's local search does not support `url:` field-operator syntax — `url: <value>` throws "Operator not recognized". Use a plain-text query with the URL string or a distinctive fragment of it (e.g., the tweet ID or domain path).
@@ -448,10 +484,16 @@ attributes):
 browser_evaluate(function="() => { return JSON.stringify(Array.from(document.querySelectorAll('img')).filter(i => i.src && i.src.includes('pbs.twimg.com') && !i.src.includes('_bigger')).map(i => i.src)); }")
 ```
 
-Then download the images using:
+Then download the images — write `_tmp_dl.py`, then run `python _tmp_dl.py`:
 
-```powershell
-python -c "import sys; sys.path.insert(0,'.github/skills/obsidian-linked-research/scripts'); from fetch import download_images; import json; r=download_images(['url1','url2'], '<vault_path>/Research/Library/attachments', '{slug}'); print(json.dumps(r))"
+```python
+# _tmp_dl.py
+import json, sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian-linked-research/scripts')
+from fetch import download_images
+r = download_images(['url1', 'url2'], '<vault_path>/Research/Library/attachments', '{slug}')
+print(json.dumps(r))
 ```
 
 Close the browser when done: `browser_close()`
@@ -528,11 +570,17 @@ conflicts with, supersedes, or complements existing vault notes. This step uses
 #### 2.5a — Find related existing notes
 
 Search the vault for existing notes that share tags or are in the same library bucket
-as the new note:
+as the new note. Write `_tmp_related.py`, then run `python _tmp_related.py`:
 
-```powershell
-# Search by primary tags (run for each of the top 2-3 tags)
-python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; ob=Obsidian(); r=ob.search(query='<primary_tag>', path='Research/Library/<bucket>'); print(r.text if hasattr(r,'text') else r)"
+```python
+# _tmp_related.py — search by primary tags (run for each of the top 2-3 tags)
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+ob = Obsidian()
+r = ob.search(query='<primary_tag>', path='Research/Library/<bucket>')
+print(r.text if hasattr(r, 'text') else r)
 ```
 
 > **Degraded mode**: if the preflight probe reported DEGRADED, `search()` returns
@@ -568,10 +616,18 @@ existing notes** by this priority:
 
 #### 2.5b — Read and compare theses
 
-For each of the top 3-5 related notes:
+For each of the top 3-5 related notes, write `_tmp_thesis.py`, then run
+`python _tmp_thesis.py`:
 
-```powershell
-python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; ob=Obsidian(); content=ob.read(path='<existing_note_path>'); print(content[:2000])"
+```python
+# _tmp_thesis.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+ob = Obsidian()
+content = ob.read(path='<existing_note_path>')
+print(content[:2000])
 ```
 
 Extract the `## Core Thesis` section (or the first substantive paragraph if no
@@ -604,10 +660,12 @@ matching. Apply these definitions:
    ```yaml
    supersedes: "[[old-note-slug]]"
    ```
-2. After the new note is written (end of Step 4), update the old note:
+2. After the new note is written (end of Step 4), update the old note. Write
+   `_tmp_supersede.py`, then run `python _tmp_supersede.py`:
    ```python
-   python -c "
+   # _tmp_supersede.py
    import sys
+   sys.stdout.reconfigure(encoding='utf-8')
    sys.path.insert(0, '.github/skills/obsidian/scripts')
    from obsidian import Obsidian
    ob = Obsidian()
@@ -621,10 +679,9 @@ matching. Apply these definitions:
    if 'superseded_by:' not in content:
        m = re.match(r'^---\n.*?\n---\n', content, flags=re.S)
        end = m.end() - len('---\n')
-       content = content[:end] + 'superseded_by: \"[[<new-note-slug>]]\"\n' + content[end:]
+       content = content[:end] + 'superseded_by: "[[<new-note-slug>]]"\n' + content[end:]
    ob.create(path='<old_note_path>', content=content, overwrite=True)
    print('Updated old note with superseded status')
-   "
    ```
 3. Report to user: "Note X supersedes [[old-note]]: [one-line explanation]"
 
@@ -845,10 +902,16 @@ image or author avatar), place it just below the metadata header block.
 ### Step 3b — Download Images
 
 If the fetch result contains `image_urls`, download them to the vault's
-attachment folder. First, discover the vault path:
+attachment folder. First, discover the vault path — write `_tmp_vault.py`, then
+run `python _tmp_vault.py`:
 
-```powershell
-python -c "import sys; sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; print(Obsidian().vault_info().text)"
+```python
+# _tmp_vault.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+print(Obsidian().vault_info().text)
 ```
 
 > **If Obsidian is not running**, `vault_info()` returns empty. Use
@@ -868,10 +931,15 @@ python .github/skills/obsidian-linked-research/scripts/fetch.py "<url>" --downlo
 ```
 
 Or if you already have the fetch result and just need to download, call Python
-directly:
+directly — write `_tmp_dl.py`, then run `python _tmp_dl.py`:
 
-```powershell
-python -c "import sys; sys.path.insert(0,'.github/skills/obsidian-linked-research/scripts'); from fetch import download_images; download_images({image_urls_list}, '<vault_path>/Research/Library/attachments', '{slug}')"
+```python
+# _tmp_dl.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian-linked-research/scripts')
+from fetch import download_images
+download_images({image_urls_list}, '<vault_path>/Research/Library/attachments', '{slug}')
 ```
 
 Images will be saved as `{slug}-1.jpg`, `{slug}-2.png`, etc.
@@ -888,8 +956,11 @@ Use `![[{slug}-1.jpg]]` in the note to embed them.
 > 2. If you must keep the CDN URL, write the URL list into a temp `.py` file with the `Write` tool
 >    and run `python _tmp_dl.py` — never inline it in a shell argument.
 >
-> Same rule applies to any one-liner: prefer a temp script over `python -c` whenever the payload
-> contains `$`, backticks, or nested quotes.
+> Same rule applies everywhere, and more strongly: **never** use `python -c` in this workflow at
+> all. Beyond the `$` and quote mangling, PowerShell treats the `from` in `from obsidian import
+> Obsidian` / `from fetch import download_images` as a reserved keyword and fails with
+> `The 'from' keyword is not supported in this version of the language`. Always write a one-shot
+> `_tmp_<name>.py` and run `python _tmp_<name>.py`.
 
 > **`assets.claude.com` URLs ask for WebP (anthropic.com, 2026-11-14).** They come
 > back as `<hash>.png?w=3840&q=75&fm=webp&fit=max`: a `.png` name with a
@@ -918,9 +989,10 @@ Use the `Write` tool to write the note content to a temp file, then call the Obs
 #    file_path: Z:\Projects\Eric-Cartman\_tmp_note.md
 #    content: {full markdown content}
 
-# 2. Call the Obsidian Python API (in a Bash tool):
-python -c "
+# 2. Write _tmp_write.py with the Write tool, then run: python _tmp_write.py
+#    (_tmp_write.py contents:)
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 sys.path.insert(0, '.github/skills/obsidian/scripts')
 from obsidian import Obsidian
 
@@ -930,10 +1002,9 @@ with open('_tmp_note.md', 'r', encoding='utf-8') as f:
 ob = Obsidian()
 result = ob.create(path='Research/Library/{library_bucket}/{slug}.md', content=content)
 print(result)
-"
 
-# 3. Delete the temp file:
-rm _tmp_note.md
+# 3. Delete the temp files:
+#    rm _tmp_note.md _tmp_write.py
 ```
 
 > **IMPORTANT — keyword arguments required**: `ob.create()` does not accept positional arguments.
@@ -956,18 +1027,19 @@ If the first few lines match your frontmatter, the write succeeded.
 **Check for existing notes before creating** (deduplicate):
 
 The primary dedup gate is the URL-based search in Step 0. This slug check is a
-secondary guard for the rare case where two different URLs produce the same slug:
+secondary guard for the rare case where two different URLs produce the same slug.
+Write `_tmp_slugcheck.py`, then run `python _tmp_slugcheck.py`:
 
 ```python
-python -c "
+# _tmp_slugcheck.py
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 sys.path.insert(0, '.github/skills/obsidian/scripts')
 from obsidian import Obsidian
 ob = Obsidian()
 r = ob.read(path='Research/Library/{library_bucket}/{slug}.md')
 exists = bool(r) and bool(r.strip()) and not r.startswith('Error')
 print('EXISTS' if exists else 'NOT_FOUND')
-"
 ```
 
 > **Do not simplify this to `if result:` or `if result.strip():`.** In LIVE mode a
@@ -1009,11 +1081,13 @@ stacking append-only blocks at the end of the file:
 3. Add the new note to the relevant folder section and `Recently Added`
 4. Rewrite the full note through the obsidian wrapper using `create --overwrite`
 
-Example pattern (use the Python API directly — do not use heredoc pipes from bash):
+Example pattern (use the Python API directly — do not use heredoc pipes from
+bash). Write `_tmp_moc.py`, then run `python _tmp_moc.py`:
 
 ```python
-python -c "
+# _tmp_moc.py
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 sys.path.insert(0, '.github/skills/obsidian/scripts')
 from obsidian import Obsidian
 
@@ -1028,7 +1102,6 @@ updated = content.replace(old_text, new_text)
 # Overwrite — always use keyword args
 ob.create(path='Research/Library/00 MOC/🗺️ MOC - Research Library.md', content=updated, overwrite=True)
 print('MOC updated')
-"
 ```
 
 > **Never anchor an edit on the bare string `Recently Added`.** Its first
@@ -1129,12 +1202,60 @@ current. The master MOC remains authoritative for canonical tags and library-wid
 > indices rather than an anchor string (the master and topic MOCs list different
 > members, which broke an anchor on 2026-10-06). The master MOC's folder
 > sections carry a `See: [[📍 MOC - ...]] — N notes` count. Bump it by one when
-> the new note lands in that bucket.
+> the new note lands in that bucket — **but only if that line is actually there.
+> See the guard below before you touch it.**
+
+> **GUARD — the `See: … — N notes` bump is conditional. Check first; a missing
+> line is a deliberate skip, not a failure.** Six buckets have no such line at
+> all, because they have no topic MOC to point at; they use a `Key notes:` list
+> instead. A run that assumes the line exists either fails its anchor or — worse
+> — invents a count. The procedure is:
+>
+> 1. Slice the target `## <bucket>` section out of the master MOC.
+> 2. Look for a line matching `See: \[\[.*\]\] — (\d+) notes` inside that slice.
+> 3. **If present**: bump `N` by one, in that slice only.
+> 4. **If absent**: skip the bump. Do **not** create the line, do **not** invent
+>    or compute a count, and do **not** fabricate a topic-MOC link. Record it in
+>    Step 7 as `MOC count bump: SKIPPED (no See: line in <bucket>)` — a
+>    deliberate skip, not a FAIL.
+>
+> ```python
+> import re
+> m = re.search(r'See: \[\[[^\]]+\]\] — (\d+) notes', section)
+> if m:
+>     section = section.replace(m.group(0),
+>         m.group(0).replace(m.group(1), str(int(m.group(1)) + 1)), 1)
+> else:
+>     print('no See: line in this bucket — skipping the count bump (expected)')
+> ```
+>
+> Buckets known to lack a `See: … — N notes` line (as of 2026-12-05):
+>
+> | Bucket | Has `See: … — N notes`? |
+> |---|---|
+> | `00 MOC` | no — `Key notes:` list |
+> | `05 Knowledge, RAG & Memory` | no — `Key notes:` list |
+> | `06 Cryptography` | no — `Key notes:` list |
+> | `08 Org Design & AI Transformation` | no — `Key notes:` list |
+> | `11 UI & Product Design` | no — `Key notes:` list |
+> | `12 Economics` | no — `Key notes:` list |
+>
+> This list is **not** static — it shrinks as topic MOCs get created for these
+> buckets. Treat it as the expected set, not as the test: always run the regex
+> check above rather than matching the bucket name against this table.
 
 ### Step 6 — Open in Obsidian (optional)
 
-```powershell
-python -c "import sys; sys.path.insert(0,'.github/skills/obsidian/scripts'); from obsidian import Obsidian; ob=Obsidian(); ob.open('Research/Library/{library_bucket}/{slug}')"
+Write `_tmp_open.py`, then run `python _tmp_open.py`:
+
+```python
+# _tmp_open.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+sys.path.insert(0, '.github/skills/obsidian/scripts')
+from obsidian import Obsidian
+ob = Obsidian()
+ob.open('Research/Library/{library_bucket}/{slug}')
 ```
 
 > **Cosmetic step — never a run failure.** `open()` is CLI-backed and fails with
@@ -1146,39 +1267,95 @@ python -c "import sys; sys.path.insert(0,'.github/skills/obsidian/scripts'); fro
 ### Step 6.5 — Detect Connections
 
 After writing the note and updating MOCs, run the connection detector to classify
-relationships between the new note and existing vault content:
+relationships between the new note and existing vault content. The detector
+itself is:
 
 ```powershell
 python .github/skills/obsidian-connection-detector/scripts/detect.py --note "Research/Library/{library_bucket}/{slug}.md" --no-section
 ```
 
-> **Run it inline, ONE note per tool call.** Measured wall time is **~45–105
-> seconds per note** (63.1s / 62.5s / 48.5s / ~60s on 2026-09-19; 101s on
-> 2026-09-22) — not the "5+ minutes" this step claimed through 2026-09-22. The
-> old advice cost more than it saved: it told the agent to background and re-check
-> something that returns inline. A single note will not time out.
+Do not invoke it bare — drive it from the logging wrapper below, which is the
+form this step actually calls for.
+
+> **Run it inline, ONE note per tool call. Never background it.** Measured wall
+> time is **~45–70 seconds per note typically, up to ~2 minutes** (63.1s / 62.5s
+> / 48.5s / ~60s on 2026-09-19; 101s on 2026-09-22; ~2 min on 2026-12-05). This
+> **supersedes** the "takes 5+ minutes per note, expect a tool-call timeout, do
+> not wait, background it" guidance this step carried through 2026-09-22. That
+> advice was wrong on the runtime and cost more than it saved — it told the agent
+> to background and re-poll something that returns inline, and it was logged P0
+> in reflection notes across roughly six runs before being corrected here.
 >
 > **What does time out is chaining several notes into one command** (confirmed
 > 2026-09-22 with three notes). Invoke the detector once per note, in its own
 > tool call.
 >
-> If you do background it, redirect to a log file — never pipe a long-running
-> process through `Select-String`, and never drive it via PowerShell
-> `Start-Process -ArgumentList` (the array splits bucket paths on spaces, and
-> **every** library bucket name contains a space). Use a Python
-> `subprocess.run([...])` list instead.
+> **The Desktop Commander / remote-devices bridge caps the wait at roughly 140s
+> regardless of the `timeout_ms` you pass.** On 2026-12-05 a `timeout_ms` of
+> 290000 still returned `Device did not respond within 140s` at ~140s; an earlier
+> reflection recorded a 60s cap on the same bridge. Treat the cap as
+> **bridge-imposed and variable** — it is a property of the transport, not
+> evidence that the detector failed, and raising `timeout_ms` will not move it.
 >
-> Should a call genuinely time out, it is still NOT a failure — the work
-> completes in the background. Confirm via `connections.json` rather than
-> re-running:
+> **ALWAYS write the run to a log file in the repo and read that file. Never
+> depend on stdout surviving, and never pipe the process.** When the bridge gave
+> up at ~140s on 2026-12-05, the parent script's **entire stdout was lost** —
+> including a before-count it had already printed — and recovering it needed a
+> separate poll. Two older traps still apply: piping a long-running process
+> through `Select-String` blocks the tool result, and PowerShell
+> `Start-Process -ArgumentList` splits note paths on spaces, which breaks on
+> **every** library bucket (every bucket name contains a space and most contain
+> `&`). Drive `detect.py` from a Python `subprocess.run([...])` list.
+>
+> Write a one-shot wrapper that records the before/after connection counts, the
+> wall time, and the detector's full output:
 >
 > ```python
-> from pathlib import Path; import time
-> p = Path(ob._vault_path) / 'Research/connections.json'
-> print(p.stat().st_size, time.ctime(p.stat().st_mtime))
+> # _tmp_detect.py — run: python _tmp_detect.py
+> import json, subprocess, sys, time
+> from pathlib import Path
+> sys.path.insert(0, '.github/skills/obsidian/scripts')
+> from obsidian import Obsidian
+>
+> ob = Obsidian()
+> CONN = Path(ob._vault_path) / 'Research/connections.json'
+> LOG = Path('_tmp_detect_out.txt')
+>
+> def count():
+>     if not CONN.exists():
+>         return 0
+>     return len(json.loads(CONN.read_text(encoding='utf-8')))
+>
+> before, t0 = count(), time.time()
+> r = subprocess.run(
+>     [sys.executable, '.github/skills/obsidian-connection-detector/scripts/detect.py',
+>      '--note', 'Research/Library/{library_bucket}/{slug}.md', '--no-section'],
+>     capture_output=True)
+> elapsed = time.time() - t0
+> LOG.write_text(
+>     f'before={before}\n'
+>     f'after={count()}\n'
+>     f'elapsed={elapsed:.1f}s\n'
+>     f'returncode={r.returncode}\n'
+>     f'--- stdout ---\n{r.stdout.decode("utf-8", "replace")}\n'
+>     f'--- stderr ---\n{r.stderr.decode("utf-8", "replace")}\n',
+>     encoding='utf-8')
 > ```
 >
-> A recent mtime means it is working — record Step 6.5 as PASS and move to Step 7.
+> **A bridge `Device did not respond within Ns` is NOT a failure.** The detector
+> almost always finished. Do not re-run it. Verify instead — read
+> `_tmp_detect_out.txt`, and independently check the connections tracker's entry
+> count and mtime:
+>
+> ```python
+> import json, time
+> from pathlib import Path
+> p = Path(ob._vault_path) / 'Research/connections.json'
+> print(len(json.loads(p.read_text(encoding='utf-8'))), time.ctime(p.stat().st_mtime))
+> ```
+>
+> A grown entry count and a recent mtime mean it worked — record Step 6.5 as PASS
+> and move to Step 7.
 
 **Feed the candidate list back into the note.** Step 6.5 and Step 2.5 miss
 different things. On 2026-10-07 the detector never offered the most related
@@ -1212,6 +1389,7 @@ Report to the user:
 - Brief summary (1-2 sentences)
 - Tag list
 - Whether the master MOC was updated, and whether any topic MOC was also updated
+- Whether the bucket's `See: … — N notes` count was bumped, or `SKIPPED (no See: line in <bucket>)` — a skip here is expected for the buckets listed in Step 5, not a failure
 - **Thesis drift results**: how many notes were compared, any supersessions or conflicts
 - If a supersession occurred: which old note was marked superseded
 - If a conflict was found: path to the synthesis note
@@ -1261,9 +1439,11 @@ If thesis drift was detected, additional outputs may include:
 18. **Degraded mode is not an abort** — disk-backed `read`/`create`/`append` keep working with the app closed, so the run continues; only Step 6 (`open`) may be skipped, and it is recorded SKIPPED, never FAIL
 19. **`ob.read()` signals a missing path differently per mode — emptiness alone is not a valid guard** — LIVE returns the truthy string `'Error: File "..." not found.'`, DEGRADED returns `''`. Use Step 0's `note_text()` helper (`None` on either signal) for every read whose content drives a decision, especially the master MOC (`🗺️` = `U+1F5FA` + `U+FE0F`) and the Step 4 slug check. `assert content.strip()` passes on garbage in LIVE mode, and a bare truthiness test reports a non-existent note as EXISTS
 20. **Assume long-form sources are truncated** — `fetch.py` caps at 8,000 chars; check `len(content) >= 8000` and run the enrichment pass as a matter of course, going straight to a sub-agent for transcripts and papers. For static pages, `fetch.py --max-chars 0` returns the full text. Never take a figure or quote from a `WebFetch` paraphrase without checking it against source text
-21. **One-shot scripts over interactive REPLs and `\u` escapes** — interactive Python sessions die mid-run and lose state; JSON tool input decodes `\uXXXX` before Python sees it, so build non-ASCII with `chr(0x...)` or write a temp `.py` file
-22. **Run Step 6.5 inline, one note per tool call** — the connection detector takes ~45–105s per note, not 5+ minutes; a single note returns inline. Chaining several notes into one command is what times out. If a call does time out it is still a PASS — verify via `connections.json` mtime rather than re-running it
+21. **One-shot scripts over interactive REPLs, `python -c`, and `\u` escapes** — interactive Python sessions die mid-run and lose state; JSON tool input decodes `\uXXXX` before Python sees it, so build non-ASCII with `chr(0x...)` or write a temp `.py` file
+22. **Run Step 6.5 inline, one note per tool call, through a logging wrapper** — the connection detector takes ~45–70s per note typically and up to ~2 min, not 5+ minutes; a single note returns inline and must never be backgrounded (this supersedes the older "5+ minutes / expect a timeout / background it" guidance). Chaining several notes into one command is what times out. The Desktop Commander bridge caps the wait at roughly 140s regardless of `timeout_ms`, and when it gives up the script's whole stdout is lost — so always have the wrapper write before/after connection counts, wall time and full detector output to a log file in the repo, read that file, and never pipe the process. A bridge "did not respond" is a PASS, not a failure: verify via the log file plus the `connections.json` entry count and mtime rather than re-running it
 23. **Pin `RUN_DATE` once at Step 0** — runs cross midnight and can span days; recomputing `date.today()` mid-run gives one batch inconsistent `date_saved` values and makes the second Step 5 pass prune `Recently Added` entries the first pass deliberately kept
+24. **Never `python -c`** — PowerShell parses the `from` in `from obsidian import Obsidian` (and `from fetch import download_images`) as a reserved keyword and the call dies with `The 'from' keyword is not supported in this version of the language`. Every Python example in this skill is written as a one-shot `_tmp_<name>.py` run as `python _tmp_<name>.py` for exactly that reason; keep it that way, and delete the temp script when you are done
+25. **The Step 5 `See: … — N notes` bump is conditional** — regex-check the target bucket's section for a `See: [[...]] — N notes` line before editing it. If it is there, bump `N` by one. If it is not (currently `00 MOC`, `05 Knowledge, RAG & Memory`, `06 Cryptography`, `08 Org Design & AI Transformation`, `11 UI & Product Design`, `12 Economics` — those buckets have no topic MOC and use a `Key notes:` list), skip the bump: do not create the line, do not invent a count, and record it as a deliberate SKIP, never a FAIL. The set of buckets without the line shrinks as topic MOCs are created, so always run the check rather than matching the bucket name against the list
 
 ## Related Skills
 
