@@ -202,6 +202,12 @@ def _print_fixes(fix_result):
             print(f"  ✓ {c['detail']}")
     else:
         print("  No changes needed")
+    # Health metric: printed every run, including 0, so a clean MOC is visible as clean.
+    print(f"  MOC count drift:      {fix_result.moc_counts_corrected} corrected")
+    for section in fix_result.moc_count_unmatched:
+        print(f"  ⚠ MOC pointer '{section}' matches no Research/Library bucket - count left as-is")
+    for section in fix_result.moc_count_uncovered:
+        print(f"  ⚠ Library bucket '{section}' has no 'See: ... — N notes' pointer - nothing created")
 
 
 def _print_moc(moc_result):
@@ -241,6 +247,8 @@ def _build_report(run_date, inv, fix_result, moc_result, conn_proposals, rec_res
             f"- Stale Recently Added entries: {len(inv.stale_recently_added)}",
             f"- Similar tag pairs flagged: {len(inv.similar_tags)}",
         ]
+    if fix_result:
+        lines.append(f"- MOC count drift: {fix_result.moc_counts_corrected} corrected")
 
     lines += ["", "## Autonomous Changes"]
     all_changes = []
@@ -267,6 +275,13 @@ def _build_report(run_date, inv, fix_result, moc_result, conn_proposals, rec_res
 
     if rec_result and rec_result.recommendations:
         lines += render_report_section(rec_result)
+
+    if fix_result and (fix_result.moc_count_unmatched or fix_result.moc_count_uncovered):
+        lines += ["", "## MOC Pointer Counts (Review Manually)"]
+        for section in fix_result.moc_count_unmatched:
+            lines.append(f"- Pointer `{section}` matches no `Research/Library/<NN> {section}/` bucket - count left as-is")
+        for section in fix_result.moc_count_uncovered:
+            lines.append(f"- Bucket `{section}` has no `See: ... — N notes` pointer line - nothing created (these buckets use a `Key notes:` list instead)")
 
     if inv and inv.similar_tags:
         lines += ["", "## Similar Tags (Review Manually)"]

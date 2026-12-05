@@ -21,7 +21,7 @@ The original skill calls `obsidian.com` (Obsidian's Windows CLI) for every vault
 ## What runs in the Cowork sandbox
 
 - Phase 1 — Inventory (read-only): orphan detection via wikilink graph walk, broken-link scan, dead-end detection, MOC coverage check, stale-Recently-Added detection, similar-tag detection
-- Phase 2 — Autonomous fixes: prune stale, add missing-to-MOC, alphabetical sort (broken wikilinks are report-only; the demote-to-plain-text behavior was removed as destructive)
+- Phase 2 — Autonomous fixes: prune stale, add missing-to-MOC, alphabetical sort, reconcile per-bucket MOC pointer counts (broken wikilinks are report-only; the demote-to-plain-text behavior was removed as destructive)
 - Phase 3 — Connection discovery: xAI API call for orphaned Library notes (requires `XAI_API_KEY` env var; `keyring` not used in sandbox)
 - Phase 4 — MOC reorganization: dead-entry removal, intra-section dedup, Topic-MOC proposals for sections >12 entries, excluding the structural sections in `moc.NON_TOPIC_SECTIONS` (`Recently Added` and friends are read in place by Phase 1/2 and must stay inline)
 - Phase 5 — Reading recommendations (read-only): ranks the newest `Research/Library` notes by how well their tags match your demonstrated research interests (tag frequency across the Library), favors unread notes, and emits the top 3. Written into the main report and a companion file `Research/Logs/vault-lint-YYYY-MM-DD-reading.md`
@@ -120,6 +120,21 @@ LOG_FOLDER      = "Research/Logs"
 ### Reading recommendations (Phase 5)
 
 Interpretation locked with the user (2026-06-06): **interests = tag frequency across `Research/Library`** (no manual upkeep; adapts as tagging shifts), and the **candidate pool = the newest Library notes** (a fresh reading list), ranked by interest overlap with a boost for notes still marked `status: unread`. Tunables live at the top of `recommend.py`: `DEFAULT_TOP_N` (3), `DEFAULT_RECENT_WINDOW` (25 newest notes form the pool), `TOP_INTEREST_TAGS` (20), `UNREAD_BOOST` (1.3×). Note dates are resolved from frontmatter `date_saved` → `date_found` → `date`/`created` → a `YYYY-MM-DD` in the filename → file mtime.
+
+### MOC pointer-count reconciliation (Phase 2)
+
+Each folder section of the Master MOC carries a pointer line to its topic MOC with a declared note count:
+
+```
+See: [[📍 MOC - Crypto, Tokenomics]] — 39 notes
+```
+
+Nothing verified those numbers, so they drifted every time a note was added, moved or deleted, and the drift was logged as "known" run after run (reconciled by hand 2026-12-05: Agent Harnesses & Architecture 153→150, SDLC, Workflow & Strategy 59→60, Health & Longevity 6→5, Crypto, Tokenomics 40→39). `fixes._reconcile_moc_counts` now rewrites a drifted count in place and reports it as an autonomous fix, with the total under **MOC count drift** in the health metrics.
+
+- The actual count comes from `inventory.bucket_note_counts`, derived from the same `content_notes` list as `library_note_count` — so the reconciliation can never disagree with the lint's own definition of a note. In particular **dot-prefixed files are not notes**: a leftover `.placeholder.md` is why `10 Crypto, Tokenomics` declared 40 against an actual 39.
+- Sections are matched on the name **after** the numeric folder prefix (`10 Crypto, Tokenomics` → `Crypto, Tokenomics`), taken whole out of the wikilink so `&` and `,` in names survive.
+- Nothing is ever created or guessed. A pointer whose section has no bucket folder, and a bucket with no pointer line, are both reported under **MOC Pointer Counts (Review Manually)** and left alone — several buckets (`05`, `08`, `11`, `12`) use a `Key notes:` list instead of a topic-MOC pointer by design, which `obsidian-linked-research` treats the same way.
+- Idempotent: once counts agree, a second run reports `0 corrected` and writes nothing. `--dry-run` reports the drift without writing.
 
 ## Differences from the original
 

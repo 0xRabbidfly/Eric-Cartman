@@ -13,6 +13,20 @@ sys.path.insert(0, str(_SCRIPT_DIR))
 from obsidian import Obsidian
 from inventory import InventoryResult, MASTER_MOC_PATH, MOC_FOLDER, _WIKILINK_RE, _SECTION_RE
 
+# A Master MOC per-bucket pointer line:
+#
+#     See: [[\U0001f4cd MOC - Crypto, Tokenomics]] — 39 notes
+#
+# The section name is pulled out of the wikilink whole (see _pointer_section) rather
+# than parsed out of the line, because section names contain `&` and `,`
+# ("Crypto, Tokenomics", "SDLC, Workflow & Strategy") and splitting on punctuation
+# mangles them.
+_MOC_POINTER_RE = re.compile(
+    r"^(?P<prefix>\s*See:\s*\[\[)(?P<link>[^\]\n]+)(?P<mid>\]\]\s*[—–-]\s*)"
+    r"(?P<count>\d+)(?P<suffix>\s+notes\b.*)$"
+)
+_POINTER_SECTION_MARKER = "MOC - "
+
 
 @dataclass
 class FixResult:
@@ -20,6 +34,13 @@ class FixResult:
     moc_entries_added: int = 0
     broken_links_fixed: int = 0
     moc_sections_sorted: int = 0
+    moc_counts_corrected: int = 0
+    # [{"section": str, "declared": int, "actual": int}] - one per rewritten pointer
+    moc_count_corrections: list = field(default_factory=list)
+    # Pointer lines naming a section with no matching Library bucket (left untouched)
+    moc_count_unmatched: list = field(default_factory=list)
+    # Library buckets with no pointer line at all (nothing created)
+    moc_count_uncovered: list = field(default_factory=list)
     changes: list = field(default_factory=list)
 
 
@@ -60,6 +81,30 @@ def apply_fixes(inv: InventoryResult, dry_run: bool = False, verbose: bool = Fal
         if verbose:
             print(f"[fixes] Sorted {sorted_count} MOC sections")
 
+    # 4. Reconcile the per-bucket "— N notes" pointer counts against the buckets
+    moc_content, count_fixes, unmatched, uncovered = _reconcile_moc_counts(
+        moc_content, inv.bucket_note_counts
+    )
+    result.moc_count_unmatched = unmatched
+    result.moc_count_uncovered = uncovered
+    if count_fixes:
+        moc_modified = True
+        result.moc_counts_corrected = len(count_fixes)
+        result.moc_count_corrections = count_fixes
+        for fix in count_fixes:
+            result.changes.append({
+                "type": "moc_count_drift",
+                "detail": (f"Corrected MOC note count for '{fix['section']}': "
+                           f"{fix['declared']} -> {fix['actual']}"),
+            })
+        if verbose:
+            print(f"[fixes] Corrected {len(count_fixes)} drifted MOC note counts")
+    if verbose:
+        for section in unmatched:
+            print(f"[fixes] MOC pointer '{section}' has no matching Library bucket - left as-is")
+        for section in uncovered:
+            print(f"[fixes] Library bucket '{section}' has no pointer line - nothing created")
+
     if moc_modified:
         if not dry_run:
             try:
@@ -72,7 +117,7 @@ def apply_fixes(inv: InventoryResult, dry_run: bool = False, verbose: bool = Fal
             if verbose:
                 print("[fixes] [DRY RUN] MOC changes not written")
 
-    # 4. Broken wikilinks - report only (auto-fix disabled 2026-05-19)
+    # 5. Broken wikilinks - report only (auto-fix disabled 2026-05-19)
     # The previous behavior stripped brackets, demoting [[foo]] -> foo (destructive).
     # That ate attachment-style links and aliases without resolving them. Now we leave
     # broken links in place and surface them in the report so the user can decide
@@ -82,6 +127,68 @@ def apply_fixes(inv: InventoryResult, dry_run: bool = False, verbose: bool = Fal
         print(f"[fixes] {len(inv.broken_links)} broken wikilinks left for manual review")
 
     return result
+
+
+def _pointer_section(link: str) -> str:
+    """Section name carried by a pointer's wikilink target, or "" if it is not one.
+
+    `\U0001f4cd MOC - SDLC, Workflow & Strategy` -> `SDLC, Workflow & Strategy`.
+    Any alias is dropped first, then everything up to and including the last
+    "MOC - ". The remainder is taken whole, so `&` and `,` inside a section name
+    survive intact.
+    """
+    target = link.split("|", 1)[0].strip()
+    idx = target.rfind(_POINTER_SECTION_MARKER)
+    if idx == -1:
+        return ""
+    return target[idx + len(_POINTER_SECTION_MARKER):].strip()
+
+
+def _reconcile_moc_counts(content: str, bucket_counts: dict) -> tuple:
+    """Rewrite drifted note counts on the Master MOC's per-bucket pointer lines.
+
+        See: [[\U0001f4cd MOC - Crypto, Tokenomics]] — 39 notes
+
+    Nothing else in the lint ever checked these numbers against the buckets, so they
+    drifted every time a note was added, moved or deleted and then got logged as
+    "known" run after run. Declared != actual is rewritten in place and reported as an
+    autonomous fix; the count comes from inventory's `bucket_note_counts`, i.e. the
+    lint's own definition of a note (dot-prefixed files excluded - a stray
+    `.placeholder.md` is what put `10 Crypto, Tokenomics` at 40 against an actual 39).
+
+    Nothing is ever created or guessed. A pointer whose section has no bucket, and a
+    bucket with no pointer, are both reported untouched - several buckets use a
+    `Key notes:` list instead of a topic-MOC pointer by design.
+
+    Returns (new_content, corrections, unmatched_sections, uncovered_sections).
+    """
+    lines = content.splitlines()
+    corrections = []
+    unmatched = []
+    covered = set()
+
+    for i, line in enumerate(lines):
+        m = _MOC_POINTER_RE.match(line)
+        if not m:
+            continue
+        section = _pointer_section(m.group("link"))
+        if not section:
+            continue
+        if section not in bucket_counts:
+            if section not in unmatched:
+                unmatched.append(section)
+            continue
+        covered.add(section)
+        declared = int(m.group("count"))
+        actual = bucket_counts[section]
+        if declared == actual:
+            continue
+        lines[i] = (f"{m.group('prefix')}{m.group('link')}{m.group('mid')}"
+                    f"{actual}{m.group('suffix')}")
+        corrections.append({"section": section, "declared": declared, "actual": actual})
+
+    uncovered = sorted(s for s in bucket_counts if s not in covered)
+    return "\n".join(lines), corrections, unmatched, uncovered
 
 
 def _prune_stale_recently_added(content: str, stale: list) -> tuple:

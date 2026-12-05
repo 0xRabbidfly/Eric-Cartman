@@ -35,6 +35,11 @@ _ATTACHMENT_EXTS = {
     ".zip", ".csv", ".json",
 }
 
+# Library bucket folder: "10 Crypto, Tokenomics" -> prefix "10", section "Crypto, Tokenomics".
+# The Master MOC's pointer lines name sections WITHOUT the numeric prefix, so the
+# section name is what the two sides are matched on.
+_BUCKET_DIR_RE = re.compile(r"^(\d+)\s+(.+)$")
+
 _DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 # NOTE: the alias part must tolerate square brackets (e.g. "[[slug|[AINews] Title]]"),
 # otherwise those links are invisible and the notes get re-added to the Master MOC every run.
@@ -50,6 +55,10 @@ class InventoryResult:
     missing_from_moc: list = field(default_factory=list)
     stale_recently_added: list = field(default_factory=list)
     similar_tags: list = field(default_factory=list)
+    # Section name (no numeric prefix) -> content-note count for that Library bucket.
+    # Consumed by fixes._reconcile_moc_counts; counted from the same `content_notes`
+    # list as library_note_count so the two can never disagree about what a note is.
+    bucket_note_counts: dict = field(default_factory=dict)
     library_note_count: int = 0
     orphan_count: int = 0
     deadend_count: int = 0
@@ -111,13 +120,20 @@ def collect_inventory(stale_days: int = 7, verbose: bool = False) -> InventoryRe
     library_notes = ob.files(folder=LIBRARY_FOLDER, ext="md").lines()
     content_notes = [
         n for n in library_notes
+        # A dot-prefixed file is not a note. A leftover `.placeholder.md` left behind in
+        # a bucket would otherwise inflate this count AND the Master MOC's per-bucket
+        # pointer counts - that file is exactly why the `10 Crypto, Tokenomics` pointer
+        # read 40 against an actual 39. Phase 2 reconciles those pointers against
+        # `bucket_note_counts` below, which is derived from this same list.
         if not n.startswith(MOC_FOLDER) and not n.rsplit("/", 1)[-1].startswith(".")
     ]
     result.library_note_count = len(content_notes)
+    result.bucket_note_counts = _collect_bucket_counts(ob, content_notes)
     content_slugs = {n.rsplit("/", 1)[-1].replace(".md", ""): n for n in content_notes}
 
     if verbose:
         print(f"[inventory] Library notes: {result.library_note_count}")
+        print(f"[inventory] Library buckets: {len(result.bucket_note_counts)}")
         print("[inventory] Checking Master MOC coverage...")
 
     try:
@@ -167,6 +183,53 @@ def collect_inventory(stale_days: int = 7, verbose: bool = False) -> InventoryRe
         print(f"[inventory] Similar tag pairs: {len(result.similar_tags)}")
 
     return result
+
+
+def _collect_bucket_counts(ob: Obsidian, content_notes: list) -> dict:
+    """Content-note count per `Research/Library/<NN> <Section>/` bucket.
+
+    Keyed by the section name with the numeric prefix stripped, because that is how
+    the Master MOC's pointer lines name a bucket:
+
+        See: [[\U0001f4cd MOC - Crypto, Tokenomics]] — 39 notes
+
+    Every bucket directory gets an entry (even an empty one), so Phase 2 can tell a
+    pointer whose section has no bucket from a bucket that has no pointer. `00 MOC`
+    is not a content bucket and is excluded, matching fixes._add_missing_to_moc.
+
+    Counts come from `content_notes`, so the definition of a note is inventory's own:
+    `.md`, outside `00 MOC`, not dot-prefixed. Only files at the top level of a bucket
+    are counted - buckets are flat today, and a nested note would belong to whatever
+    structure introduced it rather than silently to the parent bucket's pointer.
+    """
+    counts: dict = {}
+    library_root = Path(ob.vault_path) / LIBRARY_FOLDER
+    try:
+        bucket_dirs = sorted(p.name for p in library_root.iterdir() if p.is_dir())
+    except OSError as e:
+        print(f"[inventory] Could not list Library buckets: {e}", file=sys.stderr)
+        return counts
+
+    section_by_folder = {}
+    for name in bucket_dirs:
+        if name.startswith("00"):
+            continue
+        m = _BUCKET_DIR_RE.match(name)
+        if not m:
+            continue
+        section = m.group(2).strip()
+        section_by_folder[name] = section
+        counts[section] = 0
+
+    for path in content_notes:
+        parts = path.split("/")
+        if len(parts) != 4 or parts[:2] != ["Research", "Library"]:
+            continue
+        section = section_by_folder.get(parts[2])
+        if section is not None:
+            counts[section] += 1
+
+    return counts
 
 
 def _extract_wikilink_slugs(content: str) -> set:
