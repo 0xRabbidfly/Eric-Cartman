@@ -866,15 +866,6 @@
           "note_path": "Podcasts/Limitless/2026-12-04 - 8 Rival Tech Giants Just Issued the Same Warning Post-Quantum Encryption, Cloudflare's New Deadline and What It Means.md",
           "processed_at": "2026-12-05T07:18:00.544699+00:00",
           "status": "completed"
-        },
-        "0eaebb39-40bb-43bb-b17a-cba78d7db895": {
-          "title": "Why Jeff Bezos Gave His AI Away for Free: Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet",
-          "published": "2026-12-03",
-          "audio_url": "https://media.transistor.fm/9a282368/924cd7ef.mp3",
-          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-03 - Why Jeff Bezos Gave His AI Away for Free Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet.md",
-          "note_path": "Podcasts/Limitless/2026-12-03 - Why Jeff Bezos Gave His AI Away for Free Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet.md",
-          "processed_at": "2026-12-05T07:18:00.567437+00:00",
-          "status": "completed"
         }
       },
       "latest_published": "2026-12-04"
@@ -1026,15 +1017,6 @@
           "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-07-19 - Urgent Update- AI Sputnik Moment Kimi K3 Released w Emad Mostaque  Ep. 272.md",
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-07-19 - Urgent Update- AI Sputnik Moment Kimi K3 Released w Emad Mostaque  Ep. 272.md",
           "processed_at": "2026-07-21T06:43:28.598544+00:00",
-          "status": "completed"
-        },
-        "853cb356-878c-11f1-90e7-57fefd1be231": {
-          "title": "The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old | EP #273",
-          "published": "2026-07-24",
-          "audio_url": "https://traffic.megaphone.fm/DVVTS3160133299.mp3",
-          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-07-24 - The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old  EP 273.md",
-          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-07-24 - The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old  EP 273.md",
-          "processed_at": "2026-07-25T06:36:11.587769+00:00",
           "status": "completed"
         },
         "4843b8b0-8628-11f1-93b2-cbaeafb4528b": {
@@ -1413,15 +1395,6 @@
           "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-21 - Steve Jurvetson on the SpaceX Deal That Almost Didn’t Happen  EP 314.md",
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-21 - Steve Jurvetson on the SpaceX Deal That Almost Didn’t Happen  EP 314.md",
           "processed_at": "2026-11-22T07:39:21.278143+00:00",
-          "status": "completed"
-        },
-        "5cc398a8-e822-11f1-b097-0f454450a69c": {
-          "title": "Jensen Huang Is Back: Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out | EP #315",
-          "published": "2026-11-24",
-          "audio_url": "https://traffic.megaphone.fm/DVVTS3694191137.mp3",
-          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
-          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-11-24 - Jensen Huang Is Back Inside NVIDIA’s $1 Trillion Comeback After 11 Days Out  EP 315.md",
-          "processed_at": "2026-11-25T07:21:24.697744+00:00",
           "status": "completed"
         },
         "6414ba48-e8cb-11f1-a5d1-27ab1eb60693": {
@@ -2068,15 +2041,6 @@
           "transcript_path": "Podcasts/The a16z Podcast/transcripts/2026-08-10 - The Self-Improving Company  Kavak's AI Playbook.md",
           "note_path": "Podcasts/The a16z Podcast/2026-08-10 - The Self-Improving Company  Kavak's AI Playbook.md",
           "processed_at": "2026-08-11T06:12:27.787013+00:00",
-          "status": "completed"
-        },
-        "f3e84891-157e-4d47-a921-bd6727f27c34": {
-          "title": "Ben Horowitz and Travis Kalanick on Building Again",
-          "published": "2026-08-14",
-          "audio_url": "https://mgln.ai/e/1344/afp-848985-injected.calisto.simplecastaudio.com/3f86df7b-51c6-4101-88a2-550dba782de8/episodes/121c3a09-4be1-4ba9-a3b7-52aa4c4e3c1f/audio/128/default.mp3?aid=rss_feed&awCollectionId=3f86df7b-51c6-4101-88a2-550dba782de8&awEpisodeId=121c3a09-4be1-4ba9-a3b7-52aa4c4e3c1f&feed=JGE3yC0V",
-          "transcript_path": "Podcasts/The a16z Podcast/transcripts/2026-08-14 - Ben Horowitz and Travis Kalanick on Building Again.md",
-          "note_path": "Podcasts/The a16z Podcast/2026-08-14 - Ben Horowitz and Travis Kalanick on Building Again.md",
-          "processed_at": "2026-08-16T06:31:37.044289+00:00",
           "status": "completed"
         }
       },
