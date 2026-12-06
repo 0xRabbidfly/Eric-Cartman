@@ -1026,6 +1026,17 @@
       color: #bbf7d0; font-size: 13px; font-weight: 700; font-family: inherit; white-space: nowrap; cursor: pointer;
     }
     .gym-timer.ding { animation: gymDing .6s ease 3; }
+    /* The end of a rest, readable from across the room: the whole screen pulses
+       five times in four seconds. Taps pass through it. */
+    .gym-flash {
+      position: fixed; inset: 0; z-index: 200; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      background: #4ade80; color: #052e16; font-size: 30vw; font-weight: 800; letter-spacing: -.02em;
+      opacity: 0; animation: gymFlash .8s ease-in-out 5;
+    }
+    @keyframes gymFlash { 50% { opacity: .94; } }
+    @keyframes gymFlashOnce { 0%, 60% { opacity: .9; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .gym-flash { animation: gymFlashOnce 4s ease-out 1; } }
 
     /* ── Big view: one exercise at a time, large, high contrast ── */
     .gym-bigtoggle {
@@ -2691,14 +2702,55 @@
           const gain = gymAudio.createGain();
           osc.frequency.value = hz;
           gain.gain.setValueAtTime(0.0001, t0 + dt);
-          gain.gain.exponentialRampToValueAtTime(0.35, t0 + dt + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.9, t0 + dt + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.3);
           osc.connect(gain).connect(gymAudio.destination);
           osc.start(t0 + dt);
-          osc.stop(t0 + dt + 0.2);
+          osc.stop(t0 + dt + 0.32);
         });
       } catch { /* the flash still shows */ }
     }
+
+    function gymFlashOff() {
+      const el = document.getElementById('gymFlash');
+      if (el) el.remove();
+    }
+
+    function gymFlash(word) {
+      gymFlashOff();
+      const el = document.createElement('div');
+      el.id = 'gymFlash';
+      el.className = 'gym-flash';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = word;
+      el.addEventListener('animationend', () => el.remove());
+      document.body.appendChild(el);
+    }
+
+    // The screen stays awake while a timer runs. A phone that locked itself
+    // mid-rest shows no flash and plays the chime late. Browsers drop the lock
+    // whenever the page is hidden, so it is taken again on return.
+    let gymWake = null;
+
+    async function gymWakeOn() {
+      if (gymWake || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (!gymTimer.key || gymWake) { lock.release().catch(() => {}); return; }  // stopped, or taken twice, while asking
+        gymWake = lock;
+        lock.addEventListener('release', () => { if (gymWake === lock) gymWake = null; });
+      } catch { /* low battery or an older browser: the timer still runs */ }
+    }
+
+    function gymWakeOff() {
+      const lock = gymWake;
+      gymWake = null;
+      if (lock) lock.release().catch(() => {});
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && gymTimer.tick) gymWakeOn();
+    });
 
     // A timed hold (side plank, front plank) is started by a tap as the hold
     // begins. A prescribed hold counts down and records its seconds when it
@@ -2787,6 +2839,8 @@
       const el = document.getElementById('gymTimer');
       el.dataset.sig = '';
       el.classList.remove('hidden', 'ding');
+      gymFlashOff();
+      gymWakeOn();
       gymTimer.tick = setInterval(gymRenderTimer, 250);
       gymRenderTimer();
     }
@@ -2794,6 +2848,8 @@
     function gymStopTimer() {
       clearInterval(gymTimer.tick);
       Object.assign(gymTimer, { tick: null, key: null, then: null, hold: null });
+      gymFlashOff();
+      gymWakeOff();
       const el = document.getElementById('gymTimer');
       if (el) { el.className = 'gym-timer hidden'; el.dataset.sig = ''; el.innerHTML = ''; }
     }
@@ -2840,6 +2896,7 @@
       if (gymTimer.hold) { gymRecordHold(gymTimer.hold, gymTimer.total); gymTimer.hold = null; }
       if (gymTimer.then) { gymStartTimer(gymTimer.then); return; }
       el.classList.add('ding');
+      gymFlash(gymTimer.kind === 'hold' ? 'DONE' : 'GO');
       el.querySelector('.gt-time').textContent = gymTimer.kind === 'hold' ? 'Done' : 'Go';
       el.querySelector('.gt-fillbar').style.width = '0%';
       setTimeout(() => { if (!gymTimer.tick && el.dataset.sig === sig) gymStopTimer(); }, 8000);
