@@ -1450,9 +1450,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-07-24 - The Hugging Face Breach, Moonshot AI Valued at $20B, and Living to 1,759 Years Old  EP 273.md",
           "processed_at": "2026-12-05T14:37:29.593424+00:00",
           "status": "completed"
+        },
+        "7c745dd2-f0a0-11f1-a476-83090b7d9181": {
+          "title": "AI vs. Encryption: Are We Entering the Post-Encryption Era? w/ Dave Friedberg | EP #319",
+          "published": "2026-12-05",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS1825260612.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-05 - AI vs. Encryption Are We Entering the Post-Encryption Era w Dave Friedberg  EP 319.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-05 - AI vs. Encryption Are We Entering the Post-Encryption Era w Dave Friedberg  EP 319.md",
+          "processed_at": "2026-12-06T07:33:09.428728+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-02"
+      "latest_published": "2026-12-05"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
