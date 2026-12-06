@@ -176,6 +176,12 @@ class Obsidian:
     # Obsidian() in each phase; without this, the ~12s graph build ran 3x per
     # run and pushed the whole pipeline past its time budget on large vaults.
     _SHARED_GRAPH: dict = {}
+    # Tag counts and the vault's filename set, harvested during the same single
+    # pass that builds the graph and shared process-wide alongside it.
+    _SHARED_TAGS: dict = {}
+    _SHARED_FILENAMES: dict = {}
+    # tag -> set of vault-relative paths carrying it, from the same pass.
+    _SHARED_TAG_INDEX: dict = {}
 
     def _ensure_graph(self) -> None:
         if self._slug_to_path is not None:
@@ -196,6 +202,11 @@ class Obsidian:
 
         path_to_links: dict = {}
         slug_incoming: Counter = Counter()
+        # Tags are harvested in this same pass. tags() used to walk and re-read
+        # the whole vault twice on its own (~45s of Phase 1 on a 3k-note vault)
+        # even though every byte it needed had already been read right here.
+        tag_counter: Counter = Counter()
+        tag_index: dict = {}
 
         for p in self._iter_md_files():
             try:
@@ -209,14 +220,11 @@ class Obsidian:
             stripped = _HTML_ATTR_RE.sub("", stripped)
             stripped = _HTML_ATTR_RE_SINGLE.sub("", stripped)
 
+            _accumulate_tags(text, stripped, tag_counter, tag_index, self._rel(p))
+
             slugs_referenced: set = set()
             for m in _WIKILINK_RE.finditer(stripped):
-                raw = m.group(1).strip()
-                # Strip display text, section anchor, and leading folder paths
-                target = raw.split("|", 1)[0]
-                target = target.split("#", 1)[0]
-                target = target.split("^", 1)[0]
-                target = target.rsplit("/", 1)[-1].strip()
+                target = clean_link_target(m.group(1).strip())
                 if not target:
                     continue
                 slugs_referenced.add(target)
@@ -239,6 +247,8 @@ class Obsidian:
         Obsidian._SHARED_GRAPH[str(self.vault_path)] = (
             self._all_md, slug_to_path, path_to_links, slug_incoming
         )
+        Obsidian._SHARED_TAGS[str(self.vault_path)] = tag_counter
+        Obsidian._SHARED_TAG_INDEX[str(self.vault_path)] = tag_index
 
     # ------------------------------------------------------------------
     # File I/O
@@ -294,6 +304,12 @@ class Obsidian:
         self._path_to_links = None
         self._slug_incoming = None
         Obsidian._SHARED_GRAPH.pop(str(self.vault_path), None)
+        # Tag counts and the filename set came from the same pass, so they are stale
+        # for the same reason. Phase 2's tag-rename pass relies on this: without it,
+        # the inventory that follows would re-report the duplicates just merged.
+        Obsidian._SHARED_TAGS.pop(str(self.vault_path), None)
+        Obsidian._SHARED_FILENAMES.pop(str(self.vault_path), None)
+        Obsidian._SHARED_TAG_INDEX.pop(str(self.vault_path), None)
 
     # ------------------------------------------------------------------
     # Listing
@@ -393,34 +409,7 @@ class Obsidian:
         format: str = "tsv",
     ) -> CLIResult:
         _ = file, path, active, total
-        counter: Counter = Counter()
-        for p in self._iter_md_files():
-            try:
-                text = p.read_text(encoding="utf-8", errors="replace")
-            except Exception:
-                continue
-            stripped = _FENCED_RE.sub("", text)
-            stripped = _INLINE_CODE_RE.sub("", stripped)
-            stripped = _HTML_ATTR_RE.sub("", stripped)
-            stripped = _HTML_ATTR_RE_SINGLE.sub("", stripped)
-            for m in _TAG_RE.finditer(stripped):
-                counter[m.group(1)] += 1
-
-        # Also pick up YAML frontmatter `tags:` list — common pattern
-        # (best-effort; very simple parser)
-        for p in self._iter_md_files():
-            try:
-                text = p.read_text(encoding="utf-8", errors="replace")
-            except Exception:
-                continue
-            if not text.startswith("---"):
-                continue
-            end = text.find("\n---", 4)
-            if end < 0:
-                continue
-            fm = text[4:end]
-            for tag in _extract_frontmatter_tags(fm):
-                counter[tag] += 1
+        counter: Counter = self._tag_counts()
 
         if sort == "count":
             items = counter.most_common()
@@ -447,6 +436,86 @@ class Obsidian:
             lines = [f"{name}\t{count}" for name, count in items]
 
         return CLIResult(stdout="\n".join(lines) + ("\n" if lines else ""))
+
+    def _tag_counts(self) -> Counter:
+        """Inline `#tag` + frontmatter `tags:` counts for the whole vault, cached.
+
+        Shares the counter the graph pass already built when one exists; otherwise
+        it does ONE read pass (the old code did two, on top of the graph's own).
+        """
+        key = str(self.vault_path)
+        cached = Obsidian._SHARED_TAGS.get(key)
+        if cached is not None:
+            return cached
+
+        # The graph pass reads and code-strips every note anyway and harvests tags
+        # as it goes, so building it is never more expensive than a tags-only pass
+        # and leaves the graph ready for whatever runs next.
+        self._ensure_graph()
+        cached = Obsidian._SHARED_TAGS.get(key)
+        if cached is not None:
+            return cached
+
+        counter: Counter = Counter()
+        index: dict = {}
+        for p in self._iter_md_files():
+            try:
+                text = p.read_text(encoding="utf-8", errors="replace")
+            except Exception:
+                continue
+            stripped = _FENCED_RE.sub("", text)
+            stripped = _INLINE_CODE_RE.sub("", stripped)
+            stripped = _HTML_ATTR_RE.sub("", stripped)
+            stripped = _HTML_ATTR_RE_SINGLE.sub("", stripped)
+            _accumulate_tags(text, stripped, counter, index, self._rel(p))
+
+        Obsidian._SHARED_TAGS[key] = counter
+        Obsidian._SHARED_TAG_INDEX[key] = index
+        return counter
+
+    def files_with_tags(self, tags) -> list:
+        """Vault-relative paths of notes carrying any of `tags`.
+
+        Lets the tag-rename pass open only the handful of notes that can possibly
+        change instead of reading all ~3k notes to discover that 25 of them matter.
+        Returns None if no index is available, so callers can fall back to a walk.
+        """
+        key = str(self.vault_path)
+        if Obsidian._SHARED_TAG_INDEX.get(key) is None:
+            self._tag_counts()
+        index = Obsidian._SHARED_TAG_INDEX.get(key)
+        if index is None:
+            return None
+        hits: set = set()
+        for tag in tags:
+            hits |= index.get(tag, set())
+        return sorted(hits)
+
+    def prime_tag_counts(self, counts) -> None:
+        """Replace the cached tag counts without re-reading the vault.
+
+        After Phase 2 renames tags, the new counts are the old ones with keys
+        remapped - exactly derivable, so there is no reason to pay for another
+        full read pass just to see the merge that was applied.
+        """
+        Obsidian._SHARED_TAGS[str(self.vault_path)] = Counter(counts)
+
+    def all_filenames(self) -> set:
+        """Every filename in the vault (attachments included), walked once and cached.
+
+        inventory._vault_basenames needs this to tell a broken attachment link from
+        a real one; it used to do its own os.walk (a third full tree walk per run).
+        """
+        key = str(self.vault_path)
+        cached = Obsidian._SHARED_FILENAMES.get(key)
+        if cached is not None:
+            return cached
+        names: set = set()
+        for root, dirs, files in os.walk(self.vault_path):
+            dirs[:] = [d for d in dirs if d not in _SKIP_DIRS]
+            names.update(files)
+        Obsidian._SHARED_FILENAMES[key] = names
+        return names
 
     # ------------------------------------------------------------------
     # Search
@@ -495,6 +564,47 @@ class Obsidian:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def clean_link_target(raw: str) -> str:
+    """Note name a `[[wikilink]]` points at, from the raw text inside the brackets.
+
+    Strips display text, a `#section` anchor, a `^block` ref and any folder path.
+
+    The trailing-backslash strip matters more than it looks: inside a Markdown
+    table the pipe of `[[note|alias]]` has to be escaped as `[[note\|alias]]`, or
+    it splits the cell. The backslash then lands at the end of the captured target,
+    so every wikilink in every table read as a link to a note named "note\" -
+    counted as a broken link, while the real note lost an incoming link and drifted
+    toward looking like an orphan. 13 of this vault's 28 "broken" links were this.
+    """
+    target = raw.split("|", 1)[0]
+    target = target.split("#", 1)[0]
+    target = target.split("^", 1)[0]
+    target = target.rsplit("/", 1)[-1]
+    return target.rstrip("\\").strip()
+
+
+def _accumulate_tags(text: str, stripped: str, counter: Counter,
+                     index: Optional[dict] = None, rel: Optional[str] = None) -> None:
+    """Count inline `#tag`s (from code-stripped text) and frontmatter tags (from raw).
+
+    When `index` and `rel` are given, also records which note each tag appears in.
+    """
+    def note(tag):
+        counter[tag] += 1
+        if index is not None and rel is not None:
+            index.setdefault(tag, set()).add(rel)
+
+    for m in _TAG_RE.finditer(stripped):
+        note(m.group(1))
+    if not text.startswith("---"):
+        return
+    end = text.find("\n---", 4)
+    if end < 0:
+        return
+    for tag in _extract_frontmatter_tags(text[4:end]):
+        note(tag)
 
 
 def _extract_frontmatter_tags(fm: str) -> List[str]:

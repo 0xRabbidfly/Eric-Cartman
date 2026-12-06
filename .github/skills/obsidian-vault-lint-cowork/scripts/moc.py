@@ -11,6 +11,7 @@ _SCRIPT_DIR = Path(__file__).parent.resolve()
 sys.path.insert(0, str(_SCRIPT_DIR))
 from obsidian import Obsidian
 from inventory import MASTER_MOC_PATH, _WIKILINK_RE, _SECTION_RE
+from obsidian import clean_link_target
 
 TOPIC_MOC_THRESHOLD = 12
 
@@ -81,7 +82,10 @@ def _clean_moc(content: str, all_slugs: set, verbose: bool = False) -> tuple:
             result_lines.append(line)
             continue
 
-        slug = link_match.group(1).strip().split("|")[0]
+        slug = clean_link_target(link_match.group(1).strip())
+        if not slug:
+            result_lines.append(line)
+            continue
 
         if slug not in all_slugs:
             if verbose:
@@ -132,7 +136,7 @@ def _find_topic_moc_candidates(content: str) -> list:
             continue
         lm = _WIKILINK_RE.search(line)
         if lm and current_section:
-            section_slugs.append(lm.group(1).strip())
+            section_slugs.append(clean_link_target(lm.group(1).strip()))
 
     flush()
     return candidates

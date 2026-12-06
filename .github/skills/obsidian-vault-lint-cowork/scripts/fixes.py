@@ -12,6 +12,7 @@ _SCRIPT_DIR = Path(__file__).parent.resolve()
 sys.path.insert(0, str(_SCRIPT_DIR))
 from obsidian import Obsidian
 from inventory import InventoryResult, MASTER_MOC_PATH, MOC_FOLDER, _WIKILINK_RE, _SECTION_RE
+from obsidian import clean_link_target
 
 # A Master MOC per-bucket pointer line:
 #
@@ -254,7 +255,10 @@ def _insert_into_section(lines: list, section_name: str, slugs: list) -> tuple:
         section_end = len(lines)
 
     section_body = lines[section_start + 1:section_end]
-    existing = {_WIKILINK_RE.search(l).group(1).strip() for l in section_body if _WIKILINK_RE.search(l)}
+    # Cleaned the same way as the graph's targets, so an entry is recognised as
+    # already present no matter how its wikilink was written.
+    existing = {clean_link_target(_WIKILINK_RE.search(l).group(1).strip())
+                for l in section_body if _WIKILINK_RE.search(l)}
     new_slugs = [s for s in slugs if s not in existing]
     if not new_slugs:
         return lines, 0

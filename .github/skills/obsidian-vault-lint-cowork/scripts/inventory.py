@@ -9,7 +9,7 @@ from pathlib import Path
 
 _SCRIPT_DIR = Path(__file__).parent.resolve()
 sys.path.insert(0, str(_SCRIPT_DIR))
-from obsidian import Obsidian, _SKIP_DIRS
+from obsidian import Obsidian, _SKIP_DIRS, clean_link_target
 
 MASTER_MOC_PATH = "Research/Library/00 MOC/\U0001f5fa️ MOC - Research Library.md"
 LIBRARY_FOLDER = "Research/Library"
@@ -81,15 +81,21 @@ def _vault_basenames(vault_path: Path) -> set:
     Replaces a per-link `rglob` (which walked the entire tree once for every
     broken attachment link — O(links x tree) and the dominant cost on large
     vaults). Building the set once is O(tree); lookups are then O(1).
+
+    Delegates to Obsidian.all_filenames(), whose cache is shared process-wide, so
+    the walk happens at most once per run instead of once per phase.
     """
     key = str(vault_path)
     cached = _VAULT_BASENAMES_CACHE.get(key)
     if cached is not None:
         return cached
-    names: set = set()
-    for root, dirs, files in os.walk(vault_path):
-        dirs[:] = [d for d in dirs if d not in _SKIP_DIRS]
-        names.update(files)
+    try:
+        names = Obsidian().all_filenames()
+    except Exception:
+        names = set()
+        for root, dirs, files in os.walk(vault_path):
+            dirs[:] = [d for d in dirs if d not in _SKIP_DIRS]
+            names.update(files)
     _VAULT_BASENAMES_CACHE[key] = names
     return names
 
@@ -233,7 +239,13 @@ def _collect_bucket_counts(ob: Obsidian, content_notes: list) -> dict:
 
 
 def _extract_wikilink_slugs(content: str) -> set:
-    return {m.group(1).strip() for m in _WIKILINK_RE.finditer(content)}
+    """Note names a MOC file points at. Uses the same target cleaner as the graph,
+    so a MOC entry written inside a table is not read as a different note."""
+    return {
+        t for t in (clean_link_target(m.group(1).strip())
+                    for m in _WIKILINK_RE.finditer(content))
+        if t
+    }
 
 
 def _find_stale_recently_added(moc_content: str, stale_days: int) -> list:
@@ -292,24 +304,70 @@ def _parse_unresolved(text: str) -> list:
     return broken
 
 
+SIMILAR_TAG_THRESHOLD = 0.7
+
+
+def tag_norm_key(tag: str) -> str:
+    """Fold a tag to the form used for similarity grouping: case + separators."""
+    return tag.lower().replace("-", "").replace("_", "").replace("#", "")
+
+
 def _find_similar_tags(ob: Obsidian) -> list:
-    tags_raw = ob.tags(sort="count", format="tsv").lines()
+    """Tag pairs worth a human look, each tagged with WHY it is a pair.
+
+    `kind` is "case" when the two tags are the same word once case and separators
+    are folded (`MCP`/`mcp`, `MachineLearning`/`machine-learning`) - those are
+    duplicates, and Phase 2's normalization pass merges them. "fuzzy" pairs are
+    merely similar (`agents`/`sub-agents`) and always need judgment.
+
+    The old implementation ran SequenceMatcher.ratio() over every ordered pair of
+    tag names - 1508 tags = 1.1M comparisons, 61s, the single largest cost in the
+    whole pipeline. This version groups exact folded duplicates first (no ratio
+    needed, they are 1.0 by definition), then compares only distinct folded forms,
+    pruning by the length bound that makes the threshold unreachable and by
+    SequenceMatcher's own cheap upper bounds before paying for a real ratio.
+    """
     tag_names = []
-    for line in tags_raw:
+    for line in ob.tags(sort="count", format="tsv").lines():
         parts = line.split("\t")
-        if parts:
+        if parts and parts[0].strip():
             tag_names.append(parts[0].strip())
 
+    groups: dict = {}
+    for t in tag_names:
+        groups.setdefault(tag_norm_key(t), []).append(t)
+
     similar = []
-    seen = set()
-    for i, t1 in enumerate(tag_names):
-        for j, t2 in enumerate(tag_names):
-            if i >= j:
+    # Exact duplicates after folding: every pair within a group.
+    for members in groups.values():
+        for i in range(len(members)):
+            for j in range(i + 1, len(members)):
+                similar.append({
+                    "t1": members[i], "t2": members[j], "ratio": 1.0, "kind": "case",
+                })
+
+    # Near-misses between distinct folded forms.
+    thresh = SIMILAR_TAG_THRESHOLD
+    keys = sorted(groups)
+    sm = SequenceMatcher(None, "", "", autojunk=False)
+    for i, k1 in enumerate(keys):
+        l1 = len(k1)
+        sm.set_seq1(k1)
+        for k2 in keys[i + 1:]:
+            l2 = len(k2)
+            # ratio = 2*matches/(l1+l2) <= 2*min(l1,l2)/(l1+l2); skip when that
+            # ceiling is already at or below the threshold.
+            if 2 * min(l1, l2) <= thresh * (l1 + l2):
                 continue
-            t1n = t1.lower().replace("-", "").replace("_", "").replace("#", "")
-            t2n = t2.lower().replace("-", "").replace("_", "").replace("#", "")
-            ratio = SequenceMatcher(None, t1n, t2n).ratio()
-            if ratio > 0.7 and (t1, t2) not in seen:
-                seen.add((t1, t2))
-                similar.append({"t1": t1, "t2": t2, "ratio": ratio})
+            sm.set_seq2(k2)
+            if sm.real_quick_ratio() <= thresh or sm.quick_ratio() <= thresh:
+                continue
+            ratio = sm.ratio()
+            if ratio > thresh:
+                similar.append({
+                    "t1": groups[k1][0], "t2": groups[k2][0],
+                    "ratio": ratio, "kind": "fuzzy",
+                })
+
+    similar.sort(key=lambda p: -p["ratio"])
     return similar

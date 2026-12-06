@@ -2,9 +2,16 @@
 
 Task id `trig_018cioc4puXmfKkTEouSh3he` · `CRON_TZ=America/Toronto 0 7 * * 0` (Sundays 07:00 Toronto)
 
-Replacement prompt, drafted 2026-11-29. The old prompt used `timeout 42` against the
-mounted vault, which cannot finish — the tag pass alone needs ~97s across the bridge.
-Paste everything between the fences into the task's prompt field.
+Replacement prompt, drafted 2026-11-29, **revised 2026-12-06**. Paste everything
+between the fences into the task's prompt field.
+
+This draft was never applied: the 2026-12-06 run was still the old prompt, with its
+`timeout 42` against the mounted vault. That run confirmed both predictions — the
+full pipeline was killed with no output, and the git auto-commit timed out and
+stranded `.git/index.lock`. The 2026-12-06 revision reflects the fixes made that
+day: the pipeline is ~3x faster, the lock failure is handled rather than avoided,
+and Phase 2 now folds case/separator tag duplicates (the user asked for this
+explicitly, reversing the "report only" line in the 2026-11-29 draft).
 
 A session set to skip all approvals cannot update a device-bound task's prompt itself,
 so this has to be pasted by hand (or asked for in a fresh conversation).
@@ -31,15 +38,17 @@ Always derive these from `$HOME` at runtime. NEVER hardcode a `/sessions/<id>/` 
 ## 2. Run the lint
   VAULT_PATH="$VAULT" "$SKILL/scripts/run_cowork.sh"
 
-That is the whole run. It takes ~90s, which fits inside device_bash's 180s cap — give the call a generous `timeout_ms` (e.g. 178000).
+That is the whole run: **~45s**, comfortably inside device_bash's 180s cap. Give the call a generous `timeout_ms` (e.g. 178000) anyway. The mirror copy is ~40s of it; the lint itself takes ~5s. Add `--commit` and it becomes ~127s, because `git add -A` across the bridge costs ~80s.
 
-Do NOT call `lint.py` directly against `$VAULT`. Reading the vault through the desktop bridge costs ~30ms per file, so one inventory pass over 3,000+ notes takes ~170s and the tag pass ~97s — a direct run cannot finish in one call. `run_cowork.sh` mirrors the vault's .md files to local disk (bulk tar, ~55s), runs the full lint there (~25s), and copies back only the files that changed. Non-.md files are mirrored as zero-byte placeholders so attachment-link filtering stays correct without moving 1.7GB of attachments. Flags: `--skip-mirror` to reuse the existing mirror, `--dry-run` to change nothing.
+Prefer `run_cowork.sh` over calling `lint.py` directly against `$VAULT`. Reading the vault through the desktop bridge costs ~30ms per file, so every full read pass of the 3,000+ notes costs ~40s. `run_cowork.sh` mirrors the vault's .md files to local disk in one bulk tar pass, runs the lint there, and copies back only the files that changed. Non-.md files are mirrored as zero-byte placeholders so attachment-link filtering stays correct without moving 1.7GB of attachments. Flags: `--skip-mirror` (reuse the existing mirror, ~6s total), `--dry-run`, `--commit`.
 
-If it exits non-zero or prints no "Report saved to:" line, re-run with `--skip-mirror` and add `--phase N` handling by invoking `lint.py` against the mirror at `$HOME/.vault-lint-mirror` directly. Do not fall back to running against `$VAULT`.
+A direct run against `$VAULT` now also works — ~155s since the 2026-12-06 optimizations — but it leaves little margin under the 180s cap. Use it only to diagnose something mirror-specific.
+
+If the run exits non-zero or prints no "Report saved to:" line, re-run with `--skip-mirror`, or invoke `lint.py --phase N` against the mirror at `$HOME/.vault-lint-mirror` for individual phases. Every phase banner now prints elapsed time (`=== Phase 1: Inventory ===  [t+0s]`), so a killed run shows how far it got. If you do have to run phases separately, the report is Phase 6 and needs Phase 1's in-process inventory — synthesize it with `lint._build_report(run_date, inv, fix_result, moc_result, [], rec_result)` rather than leaving no report behind.
 
 Phase 3 skips cleanly when XAI_API_KEY isn't set — that is expected, not an error.
 
-Git auto-commit is intentionally disabled: this sandbox cannot delete files, so `git commit` would strand `.git/index.lock` and break git in the desktop app. Report it as skipped; never work around it by requesting delete permission on an unattended run.
+Git auto-commit: under `run_cowork.sh` the lint runs against the mirror, which has no `.git`, so Phase 6 skips the commit. Pass `--commit` to commit the real vault after the sync-back. This is now safe — `lint._clear_stale_git_lock` clears a stale `.git/index.lock` before and after the commit, retries once when git itself reports the lock is in the way, and falls back to *moving* the lock into `_to_delete/` when it cannot be deleted (a rename needs no delete permission). Do not request delete permission on an unattended run just to clear a lock; the fallback handles it.
 
 **Scoping (unchanged):**
 - Orphan count is scoped to `Research/Library/` only. 20+ years of migrated OneNote material lives in `Personal - Nuno/` and is intentionally unlinked. Daily notes in `Research/Dailies/` are orphans and dead-ends by design.
@@ -65,7 +74,9 @@ The user has authorized proactive changes. Make them without asking.
 
 **Connection suggestions (Phase 3):** if a connections file exists, run `VAULT_PATH="$HOME/.vault-lint-mirror" python3 "$SKILL/scripts/lint.py" --phase 3 --apply`, then copy changed notes back. If XAI_API_KEY is unset, skip silently.
 
-**Similar tags:** do NOT auto-merge, even the 100%-ratio case variants (`mcp`/`MCP`, `ai`/`AI`). Report only — tag taxonomy is the user's call.
+**Tag normalization (Phase 2, automatic since 2026-12-06):** case and separator duplicates ARE now merged automatically — `#MCP`→`#mcp`, `#AI`→`#ai`, `#MachineLearning`→`#machine-learning`. Obsidian already treats these as one tag, the map is derived from the vault's own tag list, and the pass is idempotent. Nothing to do here; just report what it folded.
+
+**Similar tags:** do NOT auto-merge the *semantic* pairs (`agents`/`sub-agents`, `models`/`modal`, singular/plural like `neocloud`/`neoclouds`). Report only — that part of the taxonomy is the user's call. If a 100%-ratio case pair still appears in the report, the normalization pass did not run or did not take; say so rather than merging by hand.
 
 ## 5. Post a six-section summary in chat
 1. Vault health snapshot — orphans, broken wikilinks, missing-from-MOC, similar-tag pairs, dead-ends, Library note count
@@ -77,10 +88,19 @@ The user has authorized proactive changes. Make them without asking.
 
 Keep it scannable; the user reads this Sunday morning. Then send a PushNotification with the summary wrapped in routine_summary tags — lead with the single most important sentence. Nobody is watching the session, so the notification is how the run reaches them. If the week was entirely clean and nothing needed fixing, a short notification is still fine for this task.
 
+## Known-fixed defects (2026-12-06) — don't re-diagnose
+1. **The pipeline could not finish.** Phase 1 took 106s of a ~165s budget: `Obsidian.tags()` made two full read passes of its own (45s) on top of the graph's, `_find_similar_tags` ran SequenceMatcher over all 1.1M tag pairs (62s), and `_vault_basenames` walked the tree a third time. Tags and filenames are now harvested during the single graph pass; similarity groups folded duplicates and prunes the rest. Phase 1 is 46s, the full mounted run 155s, the mirrored run 5s.
+2. **The Phase 2 tag pass opened all ~3.3k notes** to find the ~25 carrying a mapped tag. The graph pass records a tag → files index; the pass now opens only those.
+3. **Git auto-commit stranded `.git/index.lock`.** Its internal timeout was 30s, which a `git add -A` over this vault exceeds; the killed process left the lock, and every later git command failed with "File exists". Timeout raised to 120s, with stale-lock clearing before/after, a retry when git reports the lock, and a move-aside fallback. Two older stranded locks are still parked in `_to_delete/` from previous weeks.
+4. **13 of 28 "broken links" were a parser bug.** Inside a Markdown table the pipe of `[[note|alias]]` must be escaped as `[[note\|alias]]`; the backslash landed at the end of the captured target, so every wikilink in a table read as a link to a note named `note\` — counted broken, while the real note lost an incoming link and drifted toward looking orphaned. `obsidian.clean_link_target()` is now the single target cleaner used by the graph, inventory, moc and fixes. Scoped broken links: 28 → 15, all 15 genuine.
+5. **Tag renames never reached the report.** Phase 2 printed them to stdout only, so a run that renamed tags showed "Autonomous Changes: None". They are now a `fix_result.changes` entry.
+
 ## Known-fixed defects (2026-11-29) — don't re-diagnose
 1. `inventory._WIKILINK_RE` couldn't match aliases containing square brackets, so those notes looked missing from the MOC and Phase 2 re-inlined the same 13 `ainews-*` notes into the Master MOC every week. Regex widened.
 2. `Recently Added` was proposed as a Topic MOC candidate; `NON_TOPIC_SECTIONS` guard added in `moc.py`.
 3. `recommend._note_title` fell back to the raw slug for 87% of the Library (407/465 notes have no H1 and no frontmatter `title:`). It now resolves frontmatter `title:` then H1 then the curated wikilink alias harvested from `00 MOC/` then a title-cased slug.
 
-Expected steady state: orphans 0, missing-from-MOC 0, Topic MOC candidates 0, ~28 scoped broken links, ~70 dead-ends, ~465 Library notes. A jump in missing-from-MOC or a reappearing Topic MOC proposal means something regressed — investigate rather than just applying it.
+Expected steady state (as of 2026-12-06): orphans 0, missing-from-MOC 0, Topic MOC candidates 0, **15** scoped broken links, ~72 dead-ends, ~481 Library notes, ~711 similar tag pairs of which **0 are case duplicates**, MOC count drift 0. A jump in missing-from-MOC, a reappearing Topic MOC proposal, or any case-duplicate pair reappearing means something regressed — investigate rather than just applying it.
+
+The four Library buckets without a `See: ... — N notes` pointer (`Economics`, `Knowledge, RAG & Memory`, `Org Design & AI Transformation`, `UI & Product Design`) are expected: they are all under the 12-entry Topic MOC threshold and keep their entries inline. The warning is informational — do not create Topic MOCs for them.
 ```

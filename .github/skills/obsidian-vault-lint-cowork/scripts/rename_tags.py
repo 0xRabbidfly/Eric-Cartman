@@ -89,6 +89,74 @@ MANUAL_REVIEW = {
 JUNK_TAGS = {"bbb", "bad", "bad-noted", "aac", "eef6e8", "eef4fb", "f2f2f2"}
 
 
+# ---------------------------------------------------------------------------
+# Case / separator normalization
+# ---------------------------------------------------------------------------
+# Obsidian treats tags as case-INSENSITIVE for search, so #MCP and #mcp are already
+# the same tag to the app while showing up as two entries in every tag listing and
+# in this pipeline's similarity report. They survived every run because RENAME_MAP
+# is a hand-written list of exact strings and nothing folded case. This builds the
+# missing half of the map from whatever the vault actually contains.
+#
+# Canonical choice, in order: an all-lowercase variant wins; then the variant with
+# the most separators (so `machine-learning` beats `MachineLearning`, and
+# `tesla-spacex-merger` beats `teslaspacex-merger`); then the most-used variant;
+# then alphabetical, so the result is deterministic. The winner is lowercased, which
+# is what resolves a group like `CHIKARA`/`Chikara` where neither variant is already
+# lowercase.
+
+
+def normalization_key(tag: str) -> str:
+    """Fold a tag to the form that decides whether two tags are the same tag."""
+    return tag.lower().replace("-", "").replace("_", "")
+
+
+def _canonical_rank(tag, counts):
+    return (
+        tag == tag.lower(),          # prefer an already-lowercase variant
+        tag.count("-") + tag.count("/"),  # prefer word separators over run-on
+        counts.get(tag, 0),          # prefer the variant actually in use
+        tag,                         # deterministic tie-break
+    )
+
+
+def build_normalization_map(tag_counts, rename_map=None):
+    """{variant: canonical} for every tag that differs from another only in case
+    or separators.
+
+    Tags already handled by `rename_map` are left out: an explicit rename is a
+    deliberate decision and must win over a mechanical fold. The canonical form is
+    itself resolved through `rename_map`, so folding never reintroduces a tag the
+    rename map exists to remove.
+    """
+    rename_map = RENAME_MAP if rename_map is None else rename_map
+    groups = {}
+    for tag in tag_counts:
+        groups.setdefault(normalization_key(tag), []).append(tag)
+
+    out = {}
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        candidates = [m for m in members if m not in rename_map]
+        if len(candidates) < 2:
+            continue
+        best = max(candidates, key=lambda t: _canonical_rank(t, tag_counts))
+        canonical = rename_map.get(best.lower(), best.lower())
+        for m in candidates:
+            if m != canonical:
+                out[m] = canonical
+    return out
+
+
+def combined_map(tag_counts, rename_map=None):
+    """RENAME_MAP plus normalization, with the explicit renames taking precedence."""
+    rename_map = RENAME_MAP if rename_map is None else rename_map
+    merged = dict(build_normalization_map(tag_counts, rename_map))
+    merged.update(rename_map)
+    return merged
+
+
 def rewrite_inline_tags(text, rename_map):
     """Replace #FROM with #TO in inline text. Careful with tag boundaries."""
     changes = 0
@@ -212,7 +280,32 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('vault')
     ap.add_argument('--apply', action='store_true', help='Actually write changes')
+    ap.add_argument('--no-normalize', action='store_true',
+                    help='Apply only RENAME_MAP, skip case/separator normalization')
     args = ap.parse_args()
+
+    active_map = RENAME_MAP
+    if not args.no_normalize:
+        counts = Counter()
+        for root, dirs, files in os.walk(args.vault):
+            dirs[:] = [d for d in dirs if not d.startswith('.')]
+            for f in files:
+                if not f.endswith('.md'):
+                    continue
+                with open(os.path.join(root, f), 'r', encoding='utf-8', errors='ignore') as fh:
+                    text = fh.read()
+                for m in re.finditer(r'(?<![A-Za-z0-9_/\-])#([A-Za-z0-9][A-Za-z0-9_/\-]*)', text):
+                    counts[m.group(1)] += 1
+                if text.startswith('---'):
+                    end = text.find('\n---', 4)
+                    if end > 0:
+                        for line in text[4:end].splitlines():
+                            m = re.match(r'^\s*-\s+(.+?)\s*$', line)
+                            if m:
+                                counts[m.group(1).strip().strip('"\'').lstrip('#')] += 1
+        active_map = combined_map(counts)
+        norm_only = len(active_map) - len(RENAME_MAP)
+        print(f"Normalization: {norm_only} case/separator variants folded")
 
     files_changed = 0
     files_scanned = 0
@@ -229,7 +322,7 @@ def main():
                 continue
             path = os.path.join(root, f)
             files_scanned += 1
-            fm, il = process_file(path, RENAME_MAP, args.apply)
+            fm, il = process_file(path, active_map, args.apply)
             if fm + il > 0:
                 files_changed += 1
             total_fm += fm

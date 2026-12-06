@@ -21,11 +21,11 @@ The original skill calls `obsidian.com` (Obsidian's Windows CLI) for every vault
 ## What runs in the Cowork sandbox
 
 - Phase 1 — Inventory (read-only): orphan detection via wikilink graph walk, broken-link scan, dead-end detection, MOC coverage check, stale-Recently-Added detection, similar-tag detection
-- Phase 2 — Autonomous fixes: prune stale, add missing-to-MOC, alphabetical sort, reconcile per-bucket MOC pointer counts (broken wikilinks are report-only; the demote-to-plain-text behavior was removed as destructive)
+- Phase 2 — Autonomous fixes: tag renames + case/separator normalization, prune stale, add missing-to-MOC, alphabetical sort, reconcile per-bucket MOC pointer counts (broken wikilinks are report-only; the demote-to-plain-text behavior was removed as destructive)
 - Phase 3 — Connection discovery: xAI API call for orphaned Library notes (requires `XAI_API_KEY` env var; `keyring` not used in sandbox)
 - Phase 4 — MOC reorganization: dead-entry removal, intra-section dedup, Topic-MOC proposals for sections >12 entries, excluding the structural sections in `moc.NON_TOPIC_SECTIONS` (`Recently Added` and friends are read in place by Phase 1/2 and must stay inline)
 - Phase 5 — Reading recommendations (read-only): ranks the newest `Research/Library` notes by how well their tags match your demonstrated research interests (tag frequency across the Library), favors unread notes, and emits the top 3. Written into the main report and a companion file `Research/Logs/vault-lint-YYYY-MM-DD-reading.md`
-- Phase 6 — Report at `Research/Logs/vault-lint-YYYY-MM-DD.md`, then `git add -A && git commit` if a `.git` is present and `git` is on PATH
+- Phase 6 — Report at `Research/Logs/vault-lint-YYYY-MM-DD.md`, then `git add -A && git commit` if a `.git` is present and `git` is on PATH (suppress with `--skip-git`)
 
 ## Configuration
 
@@ -44,24 +44,65 @@ VAULT_PATH="$HOME/mnt/Obsidian Vault" scripts/run_cowork.sh
 ```
 
 In a Cowork session the vault is reached through the desktop bridge, where each
-file read costs ~30ms. Over 3,000+ notes that means ~170s for one inventory pass
-and ~97s for the tag-rename pass, so a direct `lint.py` run cannot finish inside
-`device_bash`'s 180s per-call cap — it dies partway through Phase 2.
+file read costs ~30ms. Over 3,000+ notes a single read pass of the whole vault
+costs ~40s, so the fewer passes the better — and a direct `lint.py` run against
+the mount lands at ~155s, inside `device_bash`'s 180s cap but with little margin.
 
-`run_cowork.sh` works around that: it mirrors the vault's `.md` files to local
-disk in one bulk tar pass (~55s), runs the full lint there (~25s instead of
-~170s), then copies back only the files that actually changed. Non-`.md` files
-are mirrored as zero-byte placeholders so `inventory._is_attachment_link` still
-resolves correctly without moving ~1.7GB of images and PDFs. Total ~90s.
+`run_cowork.sh` removes the margin problem: it mirrors the vault's `.md` files to
+local disk in one bulk tar pass, runs the full lint there (**~5s**), then copies
+back only the files that actually changed. Non-`.md` files are mirrored as
+zero-byte placeholders so `inventory._is_attachment_link` still resolves
+correctly without moving ~1.7GB of images and PDFs.
+
+Measured on this vault (3,320 notes, 6,592 files):
+
+| Invocation | Wall |
+|---|---|
+| `run_cowork.sh` (default) | **45s** — mirror 40s, lint 5s, sync-back ~0s |
+| `run_cowork.sh --skip-mirror` | **6s** |
+| `run_cowork.sh --commit` | **127s** — `git add -A` over the bridge is ~80s of it |
+| `lint.py` direct against the mount | **155s** |
+
+The sync-back only considers files written *after* a stamp file dropped just before
+the lint runs (`find -newer`). It used to `cmp` all 3,320 mirrored notes against the
+vault across the bridge, which cost ~60s to discover that one file had changed.
 
 Flags: `--skip-mirror` (reuse the mirror at `$HOME/.vault-lint-mirror`),
-`--dry-run` (change nothing). Mirror location overridable via `MIRROR_PATH`.
+`--dry-run` (change nothing), `--commit` (commit the real vault after syncing
+back). Mirror location overridable via `MIRROR_PATH`.
 
-Git auto-commit is intentionally suppressed on this path: the Cowork sandbox
-cannot delete files, so `git commit` strands `.git/index.lock` and breaks git
-for the desktop app. Commit the vault by hand.
+Git auto-commit is off by default on this path and opt-in via `--commit`. It used
+to be impossible rather than optional: the sandbox cannot delete files until the
+user grants permission, so an interrupted `git commit` stranded `.git/index.lock`
+and broke git for the desktop app. `lint._clear_stale_git_lock` now clears a
+stale lock before and after committing, retries once when git itself reports the
+lock is in the way (which also covers a lock whose mtime is skewed into the
+future), and falls back to *moving* the lock into `_to_delete/` when it cannot be
+deleted — a rename needs no delete permission. Under `run_cowork.sh` the lint
+runs against the mirror, which has no `.git`, so Phase 6 skips the commit there
+regardless.
 
 Scheduled-task prompt: see `SCHEDULED-TASK-PROMPT.md` in this folder.
+
+## Performance notes (2026-12-06)
+
+One full read pass of the vault is the unit of cost here. The pipeline used to make
+three of them plus an O(n²) comparison; it now makes one.
+
+| Step | Before | After | How |
+|------|--------|-------|-----|
+| `Obsidian.tags()` | 45s | 0s | Tags are harvested during the graph pass, which already reads and code-strips every note. It also did its own two full read passes internally; now one, cached and shared process-wide. |
+| `inventory._find_similar_tags` | 62s | ~1s | Was `SequenceMatcher.ratio()` over all 1.1M ordered tag pairs. Now: exact folded duplicates are grouped (ratio 1.0 by definition), then only distinct folded forms are compared, pruned by the length bound that makes the threshold unreachable and by `real_quick_ratio`/`quick_ratio` before paying for a real ratio. Verified to return an identical pair set. |
+| Phase 2 tag pass | ~100s | ~0s | Opened all ~3.3k notes to find the ~25 carrying a mapped tag. The graph pass now records a tag → files index, so it opens only those. |
+| `_vault_basenames` | 6s | 0s | Shares `Obsidian.all_filenames()` instead of walking the tree again. |
+| **Phase 1 total** | **106s** | **46s** | |
+| **Full pipeline (mounted vault)** | **timed out >165s** | **155s** | |
+| **Full pipeline (local mirror)** | ~25s | **5s** | |
+
+After Phase 2 renames tags, the cached counts are rebuilt by *remapping* them
+(a rename moves occurrences from a variant key to its canonical key and changes
+nothing else) rather than by invalidating the cache, which would force every later
+phase to rebuild the graph.
 
 ## CLI usage
 
@@ -120,6 +161,42 @@ LOG_FOLDER      = "Research/Logs"
 ### Reading recommendations (Phase 5)
 
 Interpretation locked with the user (2026-06-06): **interests = tag frequency across `Research/Library`** (no manual upkeep; adapts as tagging shifts), and the **candidate pool = the newest Library notes** (a fresh reading list), ranked by interest overlap with a boost for notes still marked `status: unread`. Tunables live at the top of `recommend.py`: `DEFAULT_TOP_N` (3), `DEFAULT_RECENT_WINDOW` (25 newest notes form the pool), `TOP_INTEREST_TAGS` (20), `UNREAD_BOOST` (1.3×). Note dates are resolved from frontmatter `date_saved` → `date_found` → `date`/`created` → a `YYYY-MM-DD` in the filename → file mtime.
+
+### Tag normalization (Phase 2)
+
+`RENAME_MAP` in `rename_tags.py` is a hand-curated list of exact synonym strings
+(`ai-agents` → `agents`). Because it matches exact strings and nothing folded case,
+duplicates that differ only in case or separators survived every run: `#MCP`/`#mcp`,
+`#AI`/`#ai`, `#MachineLearning`/`#machine-learning`. They showed up as 100%-similar
+pairs in the report week after week and were never merged. Obsidian treats tags as
+case-insensitive for search, so these were already the same tag to the app while
+appearing as two entries everywhere else.
+
+`rename_tags.build_normalization_map()` now derives the missing half of the map from
+whatever the vault actually contains. Tags are grouped by `normalization_key()`
+(lowercased, `-` and `_` removed) and any group with more than one member is folded
+to a single canonical form, chosen in this order:
+
+1. an already-all-lowercase variant wins;
+2. then the variant with the most separators, so `machine-learning` beats
+   `MachineLearning` and `tesla-spacex-merger` beats `teslaspacex-merger`;
+3. then the most-used variant;
+4. then alphabetically, so the result is deterministic.
+
+The winner is lowercased, which is what resolves a group where no variant is
+already lowercase (`CHIKARA`/`Chikara` → `chikara`). Tags already covered by
+`RENAME_MAP` are excluded — an explicit decision beats a mechanical fold — and the
+canonical form is itself resolved through `RENAME_MAP`, so folding can never
+reintroduce a tag the rename map exists to remove.
+
+First run on this vault: 18 variants folded into 17 canonical tags, 39 tag
+occurrences rewritten across 25 notes. The pass is idempotent — a second run finds
+0 notes carrying a mapped tag.
+
+**Semantic** near-duplicates (`agents`/`sub-agents`, `models`/`modal`,
+`brain-computer-interface`/`brain-computer-interfaces`) are still never merged
+automatically. They are reported for review, now sorted by ratio and labelled
+`kind: "fuzzy"` to distinguish them from the `kind: "case"` folds.
 
 ### MOC pointer-count reconciliation (Phase 2)
 

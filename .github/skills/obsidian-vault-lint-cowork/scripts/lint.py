@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -17,12 +18,12 @@ SCRIPT_DIR = Path(__file__).parent.resolve()
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from obsidian import Obsidian
-from inventory import collect_inventory, LOG_FOLDER
+from inventory import collect_inventory, LOG_FOLDER, _find_similar_tags
 from fixes import apply_fixes
 from connections import discover_connections, format_connections_report, apply_connection_proposals
 from moc import reorganize_moc, format_moc_proposals
 from recommend import recommend_reading, format_recommendations, render_report_section
-from rename_tags import process_file, RENAME_MAP
+from rename_tags import process_file, RENAME_MAP, combined_map, build_normalization_map
 
 
 def main():
@@ -32,11 +33,22 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--stale-days", type=int, default=7)
+    parser.add_argument("--skip-git", action="store_true",
+                        help="Write the report but do not commit the vault "
+                             "(run the commit as a separate step)")
+    parser.add_argument("--timings", action="store_true", default=True,
+                        help="Print elapsed seconds per phase (default on)")
     args = parser.parse_args()
 
     run_date = date.today().isoformat()
     ob = Obsidian()
     print(f"[lint] Vault: {ob.vault_path}")
+    _t0 = time.time()
+
+    def _phase(label):
+        """Print a phase banner carrying elapsed time, so a run that gets killed
+        shows how far it got and which phase is the slow one."""
+        print(f"\n=== {label} ===  [t+{time.time() - _t0:.0f}s]")
 
     if args.dry_run:
         print("[lint] DRY RUN - no changes will be written to vault")
@@ -52,44 +64,84 @@ def main():
     rec_result = None
 
     if args.phase is None or args.phase == 1:
-        print("\n=== Phase 1: Inventory ===")
+        _phase("Phase 1: Inventory")
         inv = collect_inventory(stale_days=args.stale_days, verbose=args.verbose)
         _print_inventory(inv)
         if args.phase == 1:
             return
 
     if args.phase is None or args.phase == 2:
-        print("\n=== Phase 2: Autonomous Fixes ===")
+        _phase("Phase 2: Autonomous Fixes")
 
-        # Pre-pass: normalize tags via rename_tags before other fixes
+        # Pre-pass: normalize tags via rename_tags before other fixes.
+        # The map is RENAME_MAP (hand-curated synonyms) plus the case/separator folds
+        # derived from the vault's own tag list - without the second half, duplicates
+        # like #MCP/#mcp were reported as "similar" every week and never merged.
         print("  [tags] Running tag rename pass...")
+        tag_counts = _tag_counts(ob)
+        norm_map = build_normalization_map(tag_counts)
+        active_map = combined_map(tag_counts)
+        if norm_map:
+            canon = len({v for v in norm_map.values()})
+            print(f"  [tags] {len(norm_map)} case/separator variants fold into {canon} canonical tags")
         tag_renames_total = 0
         tag_files_changed = 0
-        vault_dir = str(ob.vault_path)
-        for root, dirs, files in os.walk(vault_dir):
-            dirs[:] = [d for d in dirs if not d.startswith('.')]
-            for f in files:
-                if not f.endswith('.md'):
-                    continue
-                fpath = os.path.join(root, f)
-                fm_changes, inline_changes = process_file(
-                    fpath, RENAME_MAP, apply_changes=not args.dry_run
-                )
-                if fm_changes + inline_changes > 0:
-                    tag_files_changed += 1
-                    tag_renames_total += fm_changes + inline_changes
+        # Only notes that actually carry a mapped tag can change, and the inventory
+        # pass already recorded which those are. Opening all ~3k notes to find the
+        # ~25 that matter was most of Phase 2's runtime.
+        targets = ob.files_with_tags(active_map.keys()) if active_map else []
+        if targets is None:
+            targets = []
+            vault_dir = str(ob.vault_path)
+            for root, dirs, files in os.walk(vault_dir):
+                dirs[:] = [d for d in dirs if not d.startswith('.')]
+                for f in files:
+                    if f.endswith('.md'):
+                        targets.append(os.path.relpath(os.path.join(root, f), vault_dir))
+        print(f"  [tags] {len(targets)} note(s) carry a mapped tag")
+        for rel in targets:
+            if any(part.startswith('.') for part in rel.replace('\\', '/').split('/')):
+                continue
+            fm_changes, inline_changes = process_file(
+                str(ob._abs(rel)), active_map, apply_changes=not args.dry_run
+            )
+            if fm_changes + inline_changes > 0:
+                tag_files_changed += 1
+                tag_renames_total += fm_changes + inline_changes
         verb = "Would rename" if args.dry_run else "Renamed"
         print(f"  [tags] {verb} {tag_renames_total} tags across {tag_files_changed} files")
+        if tag_renames_total and not args.dry_run:
+            # The tag counts cached from Phase 1 now describe the pre-rename vault.
+            # Rather than invalidate (which would force a ~40s graph rebuild for every
+            # later phase), derive the post-rename counts: a rename moves occurrences
+            # from a variant key to its canonical key and changes nothing else.
+            merged = {}
+            for tag, count in tag_counts.items():
+                target = active_map.get(tag, tag)
+                merged[target] = merged.get(target, 0) + count
+            ob.prime_tag_counts(merged)
+            if inv is not None:
+                # Phase 1 measured similarity before the merge; without this the
+                # report lists the duplicates Phase 2 just folded as outstanding.
+                inv.similar_tags = _find_similar_tags(ob)
+                print(f"  [tags] Similar tag pairs after merge: {len(inv.similar_tags)}")
 
         if inv is None:
             inv = collect_inventory(stale_days=args.stale_days, verbose=args.verbose)
         fix_result = apply_fixes(inv, dry_run=args.dry_run, verbose=args.verbose)
+        if tag_renames_total:
+            # Prepend so the report lists this in the order it happened.
+            fix_result.changes.insert(0, {
+                "type": "tag_rename",
+                "detail": (f"{verb} {tag_renames_total} tag occurrences across "
+                           f"{tag_files_changed} files ({len(norm_map)} case/separator folds)"),
+            })
         _print_fixes(fix_result)
         if args.phase == 2:
             return
 
     if args.phase is None or args.phase == 3:
-        print("\n=== Phase 3: Connection Discovery ===")
+        _phase("Phase 3: Connection Discovery")
         if inv is None:
             inv = collect_inventory(stale_days=args.stale_days)
         conn_proposals = discover_connections(inv.orphans, dry_run=args.dry_run, verbose=args.verbose)
@@ -107,7 +159,7 @@ def main():
             return
 
     if args.phase is None or args.phase == 4:
-        print("\n=== Phase 4: MOC Reorganization ===")
+        _phase("Phase 4: MOC Reorganization")
         moc_result = reorganize_moc(dry_run=args.dry_run, verbose=args.verbose)
         _print_moc(moc_result)
         if moc_result.topic_moc_proposals:
@@ -122,7 +174,7 @@ def main():
             return
 
     if args.phase is None or args.phase == 5:
-        print("\n=== Phase 5: Reading Recommendations ===")
+        _phase("Phase 5: Reading Recommendations")
         rec_result = recommend_reading(verbose=args.verbose)
         _print_recommendations(rec_result)
         # Reading recommendations are included in the main lint report (Phase 6)
@@ -131,16 +183,70 @@ def main():
             return
 
     if args.phase is None:
-        print("\n=== Phase 6: Report ===")
+        _phase("Phase 6: Report")
         report = _build_report(run_date, inv, fix_result, moc_result, conn_proposals, rec_result)
         path = f"{LOG_FOLDER}/vault-lint-{run_date}.md"
         if not args.dry_run:
             ob.create(path=path, content=report, overwrite=True)
             print(f"\n[lint] Report saved to: {path}")
-            _git_commit_vault(str(ob.vault_path), run_date)
+            if args.skip_git:
+                print("[lint] --skip-git: vault not committed")
+            else:
+                _git_commit_vault(str(ob.vault_path), run_date)
         else:
             print(f"\n[lint] [DRY RUN] Report not written")
+        print(f"\n[lint] Total runtime: {time.time() - _t0:.0f}s")
         print("\n" + report)
+
+
+def _tag_counts(ob) -> dict:
+    """{tag: count} for the vault, via the adapter's cached single pass."""
+    counts = {}
+    for line in ob.tags(sort="count", format="tsv").lines():
+        parts = line.split("\t")
+        if len(parts) == 2 and parts[1].strip().isdigit():
+            counts[parts[0].strip()] = int(parts[1].strip())
+    return counts
+
+
+# A `git add -A` over a large vault on a network/virtualised mount can take well
+# over a minute; the old 30s cap killed it mid-write, which is how the vault ended
+# up with a leftover .git/index.lock that blocked every later git command.
+_GIT_TIMEOUT = 120
+_STALE_LOCK_AGE_SECS = 60
+
+
+def _clear_stale_git_lock(vault_path: str, force: bool = False) -> None:
+    """Clear a `.git/index.lock` left behind by an interrupted git run.
+
+    Only a lock older than _STALE_LOCK_AGE_SECS is touched, so a genuinely
+    concurrent git process (Obsidian Git, a terminal) is never stepped on -
+    unless `force`, used right after our own command was killed and the lock is
+    therefore known to be ours. If the lock cannot be deleted (Cowork mounts
+    refuse deletes until the user grants permission), moving it aside unblocks
+    git just as well.
+    """
+    lock = Path(vault_path) / ".git" / "index.lock"
+    try:
+        if not lock.exists():
+            return
+        age = time.time() - lock.stat().st_mtime
+        if not force and age < _STALE_LOCK_AGE_SECS:
+            print(f"[lint] .git/index.lock is {age:.0f}s old - another git process may be "
+                  f"running; leaving it alone", file=sys.stderr)
+            return
+        try:
+            lock.unlink()
+            print(f"[lint] Cleared stale .git/index.lock ({age:.0f}s old)")
+        except OSError as e:
+            quarantine = Path(vault_path) / "_to_delete"
+            quarantine.mkdir(exist_ok=True)
+            target = quarantine / f"git-index.lock.stale-{int(time.time())}"
+            lock.replace(target)
+            print(f"[lint] Could not delete .git/index.lock ({e}); moved it to "
+                  f"_to_delete/{target.name}")
+    except Exception as e:
+        print(f"[lint] Stale git lock check failed (non-fatal): {e}", file=sys.stderr)
 
 
 def _git_commit_vault(vault_path: str, run_date: str):
@@ -151,13 +257,23 @@ def _git_commit_vault(vault_path: str, run_date: str):
     if not (Path(vault_path) / ".git").exists():
         print(f"[lint] {vault_path} is not a git repo - skipping commit", file=sys.stderr)
         return
+    _clear_stale_git_lock(vault_path)
     try:
-        add_result = subprocess.run([git, "add", "-A"], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        add_result = subprocess.run([git, "add", "-A"], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
+        if add_result.returncode != 0 and "index.lock" in add_result.stderr:
+            # The age check above is advisory and depends on the mount's clock
+            # agreeing with ours. Git itself is the authority: if it says the lock
+            # is in the way, clear it regardless of what the timestamp claimed and
+            # try once more.
+            print("[lint] git add blocked by index.lock - clearing it and retrying once")
+            _clear_stale_git_lock(vault_path, force=True)
+            add_result = subprocess.run([git, "add", "-A"], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
         if add_result.returncode != 0:
             print(f"[lint] git add failed: {add_result.stderr.strip()}", file=sys.stderr)
+            _clear_stale_git_lock(vault_path, force=True)
             return
         commit_msg = f"vault-lint: automated maintenance {run_date}"
-        commit_result = subprocess.run([git, "commit", "-m", commit_msg], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        commit_result = subprocess.run([git, "commit", "-m", commit_msg], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
         if commit_result.returncode == 0:
             print(f"[lint] Git commit successful: {commit_msg}")
             print(f"[lint] {commit_result.stdout.strip()}")
@@ -165,10 +281,16 @@ def _git_commit_vault(vault_path: str, run_date: str):
             print("[lint] Git: nothing to commit (no vault changes)")
         else:
             print(f"[lint] git commit failed: {commit_result.stderr.strip()}", file=sys.stderr)
+            _clear_stale_git_lock(vault_path, force=True)
     except subprocess.TimeoutExpired:
-        print("[lint] Git command timed out - skipping vault commit", file=sys.stderr)
+        print(f"[lint] Git command timed out after {_GIT_TIMEOUT}s - skipping vault commit",
+              file=sys.stderr)
+        # Our own killed process owns any lock now on disk: clear it so the NEXT
+        # run is not blocked by this one.
+        _clear_stale_git_lock(vault_path, force=True)
     except Exception as e:
         print(f"[lint] Git commit failed (non-fatal): {e}", file=sys.stderr)
+        _clear_stale_git_lock(vault_path, force=True)
 
 
 def _apply_connections(ob, run_date, dry_run, verbose):
@@ -284,8 +406,15 @@ def _build_report(run_date, inv, fix_result, moc_result, conn_proposals, rec_res
             lines.append(f"- Bucket `{section}` has no `See: ... — N notes` pointer line - nothing created (these buckets use a `Key notes:` list instead)")
 
     if inv and inv.similar_tags:
+        case_pairs = [t for t in inv.similar_tags if t.get("kind") == "case"]
+        fuzzy = [t for t in inv.similar_tags if t.get("kind") != "case"]
         lines += ["", "## Similar Tags (Review Manually)"]
-        for t in inv.similar_tags[:15]:
+        if case_pairs:
+            lines.append(f"- {len(case_pairs)} case/separator duplicate(s) still present "
+                         f"(Phase 2 normalization should have folded these - worth a look):")
+            for t in case_pairs[:10]:
+                lines.append(f"  - `{t['t1']}` ↔ `{t['t2']}`")
+        for t in fuzzy[:15]:
             lines.append(f"- `{t['t1']}` ↔ `{t['t2']}` ({t['ratio']:.0%} similar)")
 
     return "\n".join(lines)
