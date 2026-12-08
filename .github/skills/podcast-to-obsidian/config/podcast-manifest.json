@@ -875,9 +875,18 @@
           "note_path": "Podcasts/Limitless/2026-12-03 - Why Jeff Bezos Gave His AI Away for Free Amazon's Ergo, Nvidia's Nemotron 4 and the Infrastructure Bet.md",
           "processed_at": "2026-12-05T13:57:16.713997+00:00",
           "status": "completed"
+        },
+        "c0e61fa9-6adc-49c3-b234-46b0c3c2e4ab": {
+          "title": "The AI They Won't Let You Use: Anthropic, OpenAI and the Widening Gap Between Lab Models and Ours",
+          "published": "2026-12-07",
+          "audio_url": "https://media.transistor.fm/b946bdc1/a4568249.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-07 - The AI They Won't Let You Use Anthropic, OpenAI and the Widening Gap Between Lab Models and Ours.md",
+          "note_path": "Podcasts/Limitless/2026-12-07 - The AI They Won't Let You Use Anthropic, OpenAI and the Widening Gap Between Lab Models and Ours.md",
+          "processed_at": "2026-12-08T07:12:46.936220+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-04"
+      "latest_published": "2026-12-07"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
