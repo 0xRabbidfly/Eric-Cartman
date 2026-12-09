@@ -884,9 +884,18 @@
           "note_path": "Podcasts/Limitless/2026-12-07 - The AI They Won't Let You Use Anthropic, OpenAI and the Widening Gap Between Lab Models and Ours.md",
           "processed_at": "2026-12-08T07:12:46.936220+00:00",
           "status": "completed"
+        },
+        "cba4f855-257c-4eca-8cc2-17ac7b283fa4": {
+          "title": "Is OpenAI Cooked? Why Ruling It Out Could Look Silly in the Coming Weeks",
+          "published": "2026-12-08",
+          "audio_url": "https://media.transistor.fm/14b01def/91a4cffc.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-08 - Is OpenAI Cooked Why Ruling It Out Could Look Silly in the Coming Weeks.md",
+          "note_path": "Podcasts/Limitless/2026-12-08 - Is OpenAI Cooked Why Ruling It Out Could Look Silly in the Coming Weeks.md",
+          "processed_at": "2026-12-09T07:11:12.194432+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-07"
+      "latest_published": "2026-12-08"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
