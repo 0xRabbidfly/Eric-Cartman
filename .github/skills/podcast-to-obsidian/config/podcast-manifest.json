@@ -893,9 +893,18 @@
           "note_path": "Podcasts/Limitless/2026-12-08 - Is OpenAI Cooked Why Ruling It Out Could Look Silly in the Coming Weeks.md",
           "processed_at": "2026-12-09T07:11:12.194432+00:00",
           "status": "completed"
+        },
+        "894aa1a8-0080-4b40-9de5-4ce8e9ad386f": {
+          "title": "AI Found One Answer to Eight of Math's Hardest Problems: What Levent Alpöge and Claude Just Did",
+          "published": "2026-12-09",
+          "audio_url": "https://media.transistor.fm/4b913899/cf1e3fe1.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-09 - AI Found One Answer to Eight of Math's Hardest Problems What Levent Alpöge and Claude Just Did.md",
+          "note_path": "Podcasts/Limitless/2026-12-09 - AI Found One Answer to Eight of Math's Hardest Problems What Levent Alpöge and Claude Just Did.md",
+          "processed_at": "2026-12-10T07:12:04.060399+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-08"
+      "latest_published": "2026-12-09"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1477,9 +1486,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-05 - AI vs. Encryption Are We Entering the Post-Encryption Era w Dave Friedberg  EP 319.md",
           "processed_at": "2026-12-06T07:33:09.428728+00:00",
           "status": "completed"
+        },
+        "0e5b0800-f3e3-11f1-802f-0b5e2860568a": {
+          "title": "Why Elon Musk's Tesla–SpaceX Merger Collapsed (and When It Comes Back) | EP#320",
+          "published": "2026-12-09",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS6631718729.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-09 - Why Elon Musk's Tesla–SpaceX Merger Collapsed (and When It Comes Back)  EP320.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-09 - Why Elon Musk's Tesla–SpaceX Merger Collapsed (and When It Comes Back)  EP320.md",
+          "processed_at": "2026-12-10T07:36:11.958320+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-05"
+      "latest_published": "2026-12-09"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
