@@ -212,9 +212,18 @@
           "note_path": "Podcasts/Raoul Pal The Journey Man/2026-11-26 - Solana’s Next Big Move The Future of Finance  Anatoly Yakovenko at Breakpoint 2026 in London.md",
           "processed_at": "2026-12-04T07:30:00.089499+00:00",
           "status": "completed"
+        },
+        "83db3d3c-f403-11f1-a843-6386639d97de": {
+          "title": "The Race to 2030",
+          "published": "2026-12-10",
+          "audio_url": "https://www.podtrac.com/pts/redirect.mp3/chrt.fm/track/1B146C/pscrb.fm/rss/p/traffic.megaphone.fm/ADV1627611851.mp3",
+          "transcript_path": "Podcasts/Raoul Pal The Journey Man/transcripts/2026-12-10 - The Race to 2030.md",
+          "note_path": "Podcasts/Raoul Pal The Journey Man/2026-12-10 - The Race to 2030.md",
+          "processed_at": "2026-12-11T07:37:06.823844+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-03"
+      "latest_published": "2026-12-10"
     },
     "lex-fridman-podcast": {
       "name": "Lex Fridman Podcast",
@@ -1703,9 +1712,18 @@
           "note_path": "Podcasts/The Pragmatic Engineer/2026-12-02 - How Ramp builds with AI.md",
           "processed_at": "2026-12-05T13:35:22.946893+00:00",
           "status": "completed"
+        },
+        "substack:post:228357006": {
+          "title": "Building a bare-metal cloud provider with 48 people: Railway",
+          "published": "2026-12-09",
+          "audio_url": "https://api.substack.com/feed/podcast/228357006/e2baba9783001fc349af741743425200.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-12-09 - Building a bare-metal cloud provider with 48 people Railway.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-12-09 - Building a bare-metal cloud provider with 48 people Railway.md",
+          "processed_at": "2026-12-11T07:26:22.914107+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-02"
+      "latest_published": "2026-12-09"
     },
     "naval": {
       "name": "Naval",
