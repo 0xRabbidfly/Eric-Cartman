@@ -911,9 +911,18 @@
           "note_path": "Podcasts/Limitless/2026-12-09 - AI Found One Answer to Eight of Math's Hardest Problems What Levent Alpöge and Claude Just Did.md",
           "processed_at": "2026-12-10T07:12:04.060399+00:00",
           "status": "completed"
+        },
+        "6e86b2fa-91be-40fc-b18d-ecebd43b70ed": {
+          "title": "He's Not a Biologist: How Ryan Xu and an AI Found 235,000 New Species of Bacteria in Four Days",
+          "published": "2026-12-10",
+          "audio_url": "https://media.transistor.fm/ce7275ce/46b84cf9.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-10 - He's Not a Biologist How Ryan Xu and an AI Found 235,000 New Species of Bacteria in Four Days.md",
+          "note_path": "Podcasts/Limitless/2026-12-10 - He's Not a Biologist How Ryan Xu and an AI Found 235,000 New Species of Bacteria in Four Days.md",
+          "processed_at": "2026-12-12T07:11:38.728829+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-09"
+      "latest_published": "2026-12-10"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1962,9 +1971,18 @@
           "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-12-03 - Why AGI Misses the Real Manufacturing Problem with Lumaril Founders Ben Duffield and Mark Elliot.md",
           "processed_at": "2026-12-05T13:44:01.379062+00:00",
           "status": "completed"
+        },
+        "9f4e991a-f453-11f1-870a-5fa37c4fd105": {
+          "title": "How Devin Hit $1.3B in 2 Years: Cognition CEO Scott Wu on Agentic AI",
+          "published": "2026-12-10",
+          "audio_url": "https://traffic.megaphone.fm/PDP6562642866.mp3",
+          "transcript_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/transcripts/2026-12-10 - How Devin Hit $1.3B in 2 Years Cognition CEO Scott Wu on Agentic AI.md",
+          "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-12-10 - How Devin Hit $1.3B in 2 Years Cognition CEO Scott Wu on Agentic AI.md",
+          "processed_at": "2026-12-12T07:21:54.480548+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-03"
+      "latest_published": "2026-12-10"
     },
     "cgi-conversations": {
       "name": "CGI Conversations",
