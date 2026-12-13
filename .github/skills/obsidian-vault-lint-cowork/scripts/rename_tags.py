@@ -74,6 +74,13 @@ RENAME_MAP = {
     # === RESEARCH family (added 2026-05-30) ===
     "ai-research": "research",
     "autoResearch": "autoresearch",
+
+    # === Duplicate spellings / plurals (user-approved 2026-12-13) ===
+    "open-weights-models": "open-weight-models",
+    "brain-computer-interface": "brain-computer-interfaces",
+    "neocloud": "neoclouds",
+    "virtual-cell": "virtual-cells",
+    "tpu": "tpus",
 }
 
 # Tags to leave alone but worth flagging for manual review

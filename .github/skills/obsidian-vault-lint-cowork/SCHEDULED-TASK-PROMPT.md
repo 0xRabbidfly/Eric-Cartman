@@ -2,7 +2,7 @@
 
 Task id `trig_018cioc4puXmfKkTEouSh3he` · `CRON_TZ=America/Toronto 0 7 * * 0` (Sundays 07:00 Toronto)
 
-Replacement prompt, drafted 2026-11-29, **revised 2026-12-06**. Paste everything
+Replacement prompt, drafted 2026-11-29, revised 2026-12-06, **revised 2026-12-13**. Paste everything
 between the fences into the task's prompt field.
 
 This draft was never applied: the 2026-12-06 run was still the old prompt, with its
@@ -12,6 +12,8 @@ stranded `.git/index.lock`. The 2026-12-06 revision reflects the fixes made that
 day: the pipeline is ~3x faster, the lock failure is handled rather than avoided,
 and Phase 2 now folds case/separator tag duplicates (the user asked for this
 explicitly, reversing the "report only" line in the 2026-11-29 draft).
+
+Still not applied as of 2026-12-13: that run used the old prompt again (no `request_cowork_directory` tool, wrong vault path, `timeout 42`), so the first full run timed out and had to be recovered by hand. 2026-12-13 revision: never background the run (see step 2), the 15 broken links were fixed (steady state is now 0), and five singular/plural tag merges the user approved were added to `RENAME_MAP`.
 
 A session set to skip all approvals cannot update a device-bound task's prompt itself,
 so this has to be pasted by hand (or asked for in a fresh conversation).
@@ -38,7 +40,7 @@ Always derive these from `$HOME` at runtime. NEVER hardcode a `/sessions/<id>/` 
 ## 2. Run the lint
   VAULT_PATH="$VAULT" "$SKILL/scripts/run_cowork.sh"
 
-That is the whole run: **~45s**, comfortably inside device_bash's 180s cap. Give the call a generous `timeout_ms` (e.g. 178000) anyway. The mirror copy is ~40s of it; the lint itself takes ~5s. Add `--commit` and it becomes ~127s, because `git add -A` across the bridge costs ~80s.
+That is the whole run: **~45s**, comfortably inside device_bash's 180s cap. Give the call a generous `timeout_ms` (e.g. 178000) anyway. Run it in the foreground: each device_bash call is a fresh shell, and anything started with `nohup ... &` is killed the moment the call returns (2026-12-13 lost a half-built mirror that way). If the mirror step itself ever runs out of time, build it resumably — copy only the .md files not yet in `$HOME/.vault-lint-mirror`, stopping after ~160s and repeating until the count matches the vault — then create the non-.md placeholders and run with `--skip-mirror`. The mirror copy is ~40s of it; the lint itself takes ~5s. Add `--commit` and it becomes ~127s, because `git add -A` across the bridge costs ~80s.
 
 Prefer `run_cowork.sh` over calling `lint.py` directly against `$VAULT`. Reading the vault through the desktop bridge costs ~30ms per file, so every full read pass of the 3,000+ notes costs ~40s. `run_cowork.sh` mirrors the vault's .md files to local disk in one bulk tar pass, runs the lint there, and copies back only the files that changed. Non-.md files are mirrored as zero-byte placeholders so attachment-link filtering stays correct without moving 1.7GB of attachments. Flags: `--skip-mirror` (reuse the existing mirror, ~6s total), `--dry-run`, `--commit`.
 
@@ -76,7 +78,7 @@ The user has authorized proactive changes. Make them without asking.
 
 **Tag normalization (Phase 2, automatic since 2026-12-06):** case and separator duplicates ARE now merged automatically — `#MCP`→`#mcp`, `#AI`→`#ai`, `#MachineLearning`→`#machine-learning`. Obsidian already treats these as one tag, the map is derived from the vault's own tag list, and the pass is idempotent. Nothing to do here; just report what it folded.
 
-**Similar tags:** do NOT auto-merge the *semantic* pairs (`agents`/`sub-agents`, `models`/`modal`, singular/plural like `neocloud`/`neoclouds`). Report only — that part of the taxonomy is the user's call. If a 100%-ratio case pair still appears in the report, the normalization pass did not run or did not take; say so rather than merging by hand.
+**Similar tags:** do NOT auto-merge the *semantic* pairs (`agents`/`sub-agents`, `models`/`modal`, most singular/plural pairs). Report only — that part of the taxonomy is the user's call. Merges the user has approved go into `RENAME_MAP` in `scripts/rename_tags.py`, and Phase 2 applies them from then on (2026-12-13: `open-weights-models`, `brain-computer-interface`, `neocloud`, `virtual-cell`, `tpu`). If a 100%-ratio case pair still appears in the report, the normalization pass did not run or did not take; say so rather than merging by hand.
 
 ## 5. Post a six-section summary in chat
 1. Vault health snapshot — orphans, broken wikilinks, missing-from-MOC, similar-tag pairs, dead-ends, Library note count
@@ -100,7 +102,7 @@ Keep it scannable; the user reads this Sunday morning. Then send a PushNotificat
 2. `Recently Added` was proposed as a Topic MOC candidate; `NON_TOPIC_SECTIONS` guard added in `moc.py`.
 3. `recommend._note_title` fell back to the raw slug for 87% of the Library (407/465 notes have no H1 and no frontmatter `title:`). It now resolves frontmatter `title:` then H1 then the curated wikilink alias harvested from `00 MOC/` then a title-cased slug.
 
-Expected steady state (as of 2026-12-06): orphans 0, missing-from-MOC 0, Topic MOC candidates 0, **15** scoped broken links, ~72 dead-ends, ~481 Library notes, ~711 similar tag pairs of which **0 are case duplicates**, MOC count drift 0. A jump in missing-from-MOC, a reappearing Topic MOC proposal, or any case-duplicate pair reappearing means something regressed — investigate rather than just applying it.
+Expected steady state (as of 2026-12-13): orphans 0, missing-from-MOC 0, Topic MOC candidates 0, **0** scoped broken links (all 15 fixed by hand 2026-12-13; any new one is from a recently added note), ~72 dead-ends, ~507 Library notes, ~726 similar tag pairs of which **0 are case duplicates**, MOC count drift 0. A jump in missing-from-MOC, a reappearing Topic MOC proposal, or any case-duplicate pair reappearing means something regressed — investigate rather than just applying it.
 
 The four Library buckets without a `See: ... — N notes` pointer (`Economics`, `Knowledge, RAG & Memory`, `Org Design & AI Transformation`, `UI & Product Design`) are expected: they are all under the 12-entry Topic MOC threshold and keep their entries inline. The warning is informational — do not create Topic MOCs for them.
 ```
