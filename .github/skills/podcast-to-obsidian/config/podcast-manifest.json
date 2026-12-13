@@ -920,9 +920,18 @@
           "note_path": "Podcasts/Limitless/2026-12-10 - He's Not a Biologist How Ryan Xu and an AI Found 235,000 New Species of Bacteria in Four Days.md",
           "processed_at": "2026-12-12T07:11:38.728829+00:00",
           "status": "completed"
+        },
+        "10cf2f27-4c87-4c4e-b67a-10130291145f": {
+          "title": "Why Meta Will Win the AI Agent Race",
+          "published": "2026-12-11",
+          "audio_url": "https://media.transistor.fm/9a83cb52/272b9b59.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-11 - Why Meta Will Win the AI Agent Race.md",
+          "note_path": "Podcasts/Limitless/2026-12-11 - Why Meta Will Win the AI Agent Race.md",
+          "processed_at": "2026-12-13T07:09:33.257895+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-10"
+      "latest_published": "2026-12-11"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1513,9 +1522,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-09 - Why Elon Musk's Tesla–SpaceX Merger Collapsed (and When It Comes Back)  EP320.md",
           "processed_at": "2026-12-10T07:36:11.958320+00:00",
           "status": "completed"
+        },
+        "59d00fac-f586-11f1-a404-bb884274316b": {
+          "title": "The Year of Dario Amodei: TIME's Person of the Year and the Race to Superintelligence | EP#321",
+          "published": "2026-12-11",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS1191433813.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-11 - The Year of Dario Amodei TIME's Person of the Year and the Race to Superintelligence  EP321.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-11 - The Year of Dario Amodei TIME's Person of the Year and the Race to Superintelligence  EP321.md",
+          "processed_at": "2026-12-13T07:18:35.222171+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-09"
+      "latest_published": "2026-12-11"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
