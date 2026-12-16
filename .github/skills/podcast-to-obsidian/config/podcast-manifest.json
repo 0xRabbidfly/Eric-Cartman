@@ -938,9 +938,18 @@
           "note_path": "Podcasts/Limitless/2026-12-14 - Google's New AI Can Predict How Our Cells Talk to Each Other.md",
           "processed_at": "2026-12-15T07:16:32.657223+00:00",
           "status": "completed"
+        },
+        "4ed1a3c8-c9ca-4413-a82a-f531a02e3268": {
+          "title": "OpenAI's GPT-6.3 Astra Costs One-Tenth of Anthropic's Best Model",
+          "published": "2026-12-15",
+          "audio_url": "https://media.transistor.fm/766a5672/04fc88c1.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-15 - OpenAI's GPT-6.3 Astra Costs One-Tenth of Anthropic's Best Model.md",
+          "note_path": "Podcasts/Limitless/2026-12-15 - OpenAI's GPT-6.3 Astra Costs One-Tenth of Anthropic's Best Model.md",
+          "processed_at": "2026-12-16T07:10:54.471326+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-14"
+      "latest_published": "2026-12-15"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1540,9 +1549,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-11 - The Year of Dario Amodei TIME's Person of the Year and the Race to Superintelligence  EP321.md",
           "processed_at": "2026-12-13T07:18:35.222171+00:00",
           "status": "completed"
+        },
+        "3284598e-f893-11f1-9d6e-37f99cdacd76": {
+          "title": "OpenAI's GPT-6.3 Astra: The Model That Works for a Full Day at 1/10th the Cost | EP #322",
+          "published": "2026-12-15",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS6111930452.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-15 - OpenAI's GPT-6.3 Astra The Model That Works for a Full Day at 110th the Cost  EP 322.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-15 - OpenAI's GPT-6.3 Astra The Model That Works for a Full Day at 110th the Cost  EP 322.md",
+          "processed_at": "2026-12-16T07:32:49.929685+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-11"
+      "latest_published": "2026-12-15"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
