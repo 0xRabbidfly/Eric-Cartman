@@ -947,9 +947,18 @@
           "note_path": "Podcasts/Limitless/2026-12-15 - OpenAI's GPT-6.3 Astra Costs One-Tenth of Anthropic's Best Model.md",
           "processed_at": "2026-12-16T07:10:54.471326+00:00",
           "status": "completed"
+        },
+        "39703006-ba6a-4ca3-a9cb-f729733d0825": {
+          "title": "OpenAI's Skydive Lets You Run Your Computer Just by Talking",
+          "published": "2026-12-16",
+          "audio_url": "https://media.transistor.fm/06241af5/43e4d40b.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-16 - OpenAI's Skydive Lets You Run Your Computer Just by Talking.md",
+          "note_path": "Podcasts/Limitless/2026-12-16 - OpenAI's Skydive Lets You Run Your Computer Just by Talking.md",
+          "processed_at": "2026-12-17T07:21:31.726490+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-15"
+      "latest_published": "2026-12-16"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -2283,9 +2292,18 @@
           "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-11-30 - A Daily Pill to Make You Younger Alex Zhavoronkov  Lifespan with Dr. David Sinclair - S2, Ep. 14.md",
           "processed_at": "2026-12-01T07:36:42.674923+00:00",
           "status": "completed"
+        },
+        "e14c2490-f886-11f1-889a-83848451e96f": {
+          "title": "Make Your Brain Young Again & Reverse Alzheimer’s? | Lifespan with Dr. David Sinclair - S2, Ep. 15",
+          "published": "2026-12-15",
+          "audio_url": "https://traffic.megaphone.fm/NUOAC9830382728.mp3",
+          "transcript_path": "Podcasts/Lifespan with Dr. David Sinclair/transcripts/2026-12-15 - Make Your Brain Young Again & Reverse Alzheimer’s  Lifespan with Dr. David Sinclair - S2, Ep. 15.md",
+          "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-12-15 - Make Your Brain Young Again & Reverse Alzheimer’s  Lifespan with Dr. David Sinclair - S2, Ep. 15.md",
+          "processed_at": "2026-12-17T07:18:28.673766+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-11-30"
+      "latest_published": "2026-12-15"
     }
   }
 }
