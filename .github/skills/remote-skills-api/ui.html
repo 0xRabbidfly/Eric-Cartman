@@ -2723,6 +2723,7 @@
       el.className = 'gym-flash';
       el.setAttribute('aria-hidden', 'true');
       el.textContent = word;
+      el.style.fontSize = `${Math.min(30, Math.floor(130 / word.length))}vw`;   // SWITCH has to fit the width
       el.addEventListener('animationend', () => el.remove());
       document.body.appendChild(el);
     }
@@ -2760,16 +2761,49 @@
 
     function gymHoldCountsDown(item) { return typeof item.reps === 'number' && item.reps > 0 && !item.isBaseline; }
 
-    function gymHoldLabel(item) { return gymHoldCountsDown(item) ? `${item.reps} s` : 'Start'; }
+    // A hold done on each side (side plank) is one set of two holds. The plan
+    // has no field for it; the card's load note says "Per side".
+    function gymHoldPerSide(item) { return /\bper side\b/i.test(item.loadNote || ''); }
+
+    const GYM_SWITCH_SEC = 5;   // time to turn over between sides
+
+    function gymHoldLabel(item) {
+      if (!gymHoldCountsDown(item)) return 'Start';
+      return gymHoldPerSide(item) ? `${item.reps} s/side` : `${item.reps} s`;
+    }
+
+    function gymHoldTimer(item, n, side, first = null) {
+      const down = gymHoldCountsDown(item);
+      return {
+        key: gymEntryKey(item.id, n), kind: 'hold',
+        what: `${item.label} · set ${n}${side ? ` · side ${side} of 2` : ''}`,
+        seconds: down ? item.reps : 0, countUp: !down, hold: { itemId: item.id, n, side, first },
+      };
+    }
 
     function gymStartHold(itemId, n) {
       gymAudioUnlock();
       const item = gymItem(itemId);
-      const down = gymHoldCountsDown(item);
-      gymStartTimer({
-        key: gymEntryKey(itemId, n), kind: 'hold', what: `${item.label} · set ${n}`,
-        seconds: down ? item.reps : 0, countUp: !down, hold: { itemId, n },
-      });
+      gymStartTimer(gymHoldTimer(item, n, gymHoldPerSide(item) ? 1 : null));
+    }
+
+    // A hold ended, by the clock or by Stop, after `seconds`. The first side
+    // records nothing: the clock resets for the other side after a short
+    // changeover. The set's number is the shorter of the two sides. Returns
+    // true when the other side is still to come.
+    function gymHoldEnded(hold, seconds) {
+      if (hold.side === 1) {
+        const item = gymItem(hold.itemId);
+        gymStartTimer({
+          key: gymEntryKey(hold.itemId, hold.n), kind: 'switch',
+          what: `${item.label} · set ${hold.n} · other side next`, seconds: GYM_SWITCH_SEC,
+          then: gymHoldTimer(item, hold.n, 2, seconds),
+        });
+        gymFlash('SWITCH');
+        return true;
+      }
+      gymRecordHold(hold, hold.side === 2 ? Math.min(hold.first, seconds) : seconds);
+      return false;
     }
 
     function gymEndHold() {
@@ -2777,7 +2811,7 @@
       const held = Math.floor((Date.now() - gymTimer.startedAt) / 1000);
       const hold = gymTimer.hold;
       gymStopTimer();
-      if (held > 0) gymRecordHold(hold, held);
+      if (held > 0) gymHoldEnded(hold, held);
     }
 
     function gymRecordHold({ itemId, n }, seconds) {
@@ -2868,7 +2902,7 @@
       if (el.dataset.sig !== sig) {
         el.dataset.sig = sig;
         el.className = `gym-timer ${gymTimer.kind}${gymBigActive() ? ' big' : ''}`;
-        const k = { jump: 'Jump now', hold: 'Hold' }[gymTimer.kind] || 'Rest';
+        const k = { jump: 'Jump now', hold: 'Hold', switch: 'Switch sides' }[gymTimer.kind] || 'Rest';
         el.innerHTML = `
           <div class="gt-fillbar"></div>
           <div><div class="gt-k">${k}</div><div class="gt-time"></div></div>
@@ -2893,7 +2927,9 @@
       clearInterval(gymTimer.tick);
       gymTimer.tick = null;
       gymChime();
-      if (gymTimer.hold) { gymRecordHold(gymTimer.hold, gymTimer.total); gymTimer.hold = null; }
+      const hold = gymTimer.hold;
+      gymTimer.hold = null;
+      if (hold && gymHoldEnded(hold, gymTimer.total)) return;   // the other side is up next
       if (gymTimer.then) { gymStartTimer(gymTimer.then); return; }
       el.classList.add('ding');
       gymFlash(gymTimer.kind === 'hold' ? 'DONE' : 'GO');
