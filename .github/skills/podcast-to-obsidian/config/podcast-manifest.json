@@ -221,9 +221,18 @@
           "note_path": "Podcasts/Raoul Pal The Journey Man/2026-12-10 - The Race to 2030.md",
           "processed_at": "2026-12-11T07:37:06.823844+00:00",
           "status": "completed"
+        },
+        "6205876e-f8d9-11f1-98ec-27dfe56814c8": {
+          "title": "What Is The Bull Case for 2027? | Raoul Pal The Journey Man",
+          "published": "2026-12-17",
+          "audio_url": "https://www.podtrac.com/pts/redirect.mp3/chrt.fm/track/1B146C/pscrb.fm/rss/p/traffic.megaphone.fm/ADV2312314686.mp3",
+          "transcript_path": "Podcasts/Raoul Pal The Journey Man/transcripts/2026-12-17 - What Is The Bull Case for 2027  Raoul Pal The Journey Man.md",
+          "note_path": "Podcasts/Raoul Pal The Journey Man/2026-12-17 - What Is The Bull Case for 2027  Raoul Pal The Journey Man.md",
+          "processed_at": "2026-12-18T07:24:54.141754+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-10"
+      "latest_published": "2026-12-17"
     },
     "lex-fridman-podcast": {
       "name": "Lex Fridman Podcast",
@@ -1784,9 +1793,18 @@
           "note_path": "Podcasts/The Pragmatic Engineer/2026-12-09 - Building a bare-metal cloud provider with 48 people Railway.md",
           "processed_at": "2026-12-11T07:26:22.914107+00:00",
           "status": "completed"
+        },
+        "substack:post:229504169": {
+          "title": "Building AI agents with Angie Jones",
+          "published": "2026-12-16",
+          "audio_url": "https://api.substack.com/feed/podcast/229504169/e01033dd691b8735680de72ce93521f5.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-12-16 - Building AI agents with Angie Jones.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-12-16 - Building AI agents with Angie Jones.md",
+          "processed_at": "2026-12-18T07:20:36.253465+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-09"
+      "latest_published": "2026-12-16"
     },
     "naval": {
       "name": "Naval",
