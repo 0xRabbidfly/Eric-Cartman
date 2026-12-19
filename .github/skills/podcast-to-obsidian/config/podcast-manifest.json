@@ -965,9 +965,18 @@
           "note_path": "Podcasts/Limitless/2026-12-16 - OpenAI's Skydive Lets You Run Your Computer Just by Talking.md",
           "processed_at": "2026-12-17T07:21:31.726490+00:00",
           "status": "completed"
+        },
+        "72cdf0af-f245-4ad6-bbf7-94538e5d6d7d": {
+          "title": "AI Is Now Building the AI Labs, From Code to Chips",
+          "published": "2026-12-17",
+          "audio_url": "https://media.transistor.fm/ea5845d5/3ac275e7.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-17 - AI Is Now Building the AI Labs, From Code to Chips.md",
+          "note_path": "Podcasts/Limitless/2026-12-17 - AI Is Now Building the AI Labs, From Code to Chips.md",
+          "processed_at": "2026-12-19T07:08:59.974002+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-16"
+      "latest_published": "2026-12-17"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1576,9 +1585,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-15 - OpenAI's GPT-6.3 Astra The Model That Works for a Full Day at 110th the Cost  EP 322.md",
           "processed_at": "2026-12-16T07:32:49.929685+00:00",
           "status": "completed"
+        },
+        "9981a65a-f9b5-11f1-89c1-5f9c84ad95e3": {
+          "title": "2027 Predictions: AI Cracks Physics, Quantum Computing Is Cooked, and Bitcoin Hits $200K | EP #323",
+          "published": "2026-12-17",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS5964902709.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-17 - 2027 Predictions AI Cracks Physics, Quantum Computing Is Cooked, and Bitcoin Hits $200K  EP 323.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-17 - 2027 Predictions AI Cracks Physics, Quantum Computing Is Cooked, and Bitcoin Hits $200K  EP 323.md",
+          "processed_at": "2026-12-19T07:25:45.834400+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-15"
+      "latest_published": "2026-12-17"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
