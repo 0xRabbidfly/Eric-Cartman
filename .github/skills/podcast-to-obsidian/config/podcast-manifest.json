@@ -974,9 +974,18 @@
           "note_path": "Podcasts/Limitless/2026-12-17 - AI Is Now Building the AI Labs, From Code to Chips.md",
           "processed_at": "2026-12-19T07:08:59.974002+00:00",
           "status": "completed"
+        },
+        "d33acce0-5b02-4162-a33e-d8339afd68ef": {
+          "title": "Robots Just Had Their ChatGPT Moment",
+          "published": "2026-12-18",
+          "audio_url": "https://media.transistor.fm/e50e91a3/c5edb1ac.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-18 - Robots Just Had Their ChatGPT Moment.md",
+          "note_path": "Podcasts/Limitless/2026-12-18 - Robots Just Had Their ChatGPT Moment.md",
+          "processed_at": "2026-12-20T07:18:59.701994+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-17"
+      "latest_published": "2026-12-18"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -2070,9 +2079,18 @@
           "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-12-10 - How Devin Hit $1.3B in 2 Years Cognition CEO Scott Wu on Agentic AI.md",
           "processed_at": "2026-12-12T07:21:54.480548+00:00",
           "status": "completed"
+        },
+        "e99086a2-f9bf-11f1-a9e9-f3ff43f922e4": {
+          "title": "What's Next in AI for 2027? RSI, Biology, Robotics & Cybersecurity",
+          "published": "2026-12-17",
+          "audio_url": "https://traffic.megaphone.fm/PDP3056685044.mp3",
+          "transcript_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/transcripts/2026-12-17 - What's Next in AI for 2027 RSI, Biology, Robotics & Cybersecurity.md",
+          "note_path": "Podcasts/No Priors Artificial Intelligence  Technology  Startups/2026-12-17 - What's Next in AI for 2027 RSI, Biology, Robotics & Cybersecurity.md",
+          "processed_at": "2026-12-20T07:15:10.233366+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-10"
+      "latest_published": "2026-12-17"
     },
     "cgi-conversations": {
       "name": "CGI Conversations",
