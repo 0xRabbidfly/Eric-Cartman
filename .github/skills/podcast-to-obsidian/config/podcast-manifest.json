@@ -1001,9 +1001,18 @@
           "note_path": "Podcasts/Limitless/2026-12-22 - Anthropic Blocks AI Research on Claude, but Not for Itself.md",
           "processed_at": "2026-12-23T07:09:59.816493+00:00",
           "status": "completed"
+        },
+        "55904bcd-19f3-4cc0-b0f6-ff5482ee788c": {
+          "title": "Wild New AI Tricks, and Why Labs Lock the Best Models Away",
+          "published": "2026-12-23",
+          "audio_url": "https://media.transistor.fm/cdb050ec/88b29bf5.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-23 - Wild New AI Tricks, and Why Labs Lock the Best Models Away.md",
+          "note_path": "Podcasts/Limitless/2026-12-23 - Wild New AI Tricks, and Why Labs Lock the Best Models Away.md",
+          "processed_at": "2026-12-24T07:09:38.903662+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-22"
+      "latest_published": "2026-12-23"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
