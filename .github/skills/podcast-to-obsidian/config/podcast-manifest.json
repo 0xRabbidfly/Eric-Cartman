@@ -1010,9 +1010,18 @@
           "note_path": "Podcasts/Limitless/2026-12-23 - Wild New AI Tricks, and Why Labs Lock the Best Models Away.md",
           "processed_at": "2026-12-24T07:09:38.903662+00:00",
           "status": "completed"
+        },
+        "50a234f7-2fdc-48c1-a5c0-fd0ac804b47e": {
+          "title": "The 10 Biggest AI Moments of 2026, Ranked",
+          "published": "2026-12-24",
+          "audio_url": "https://media.transistor.fm/ac68e084/2ded7716.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-24 - The 10 Biggest AI Moments of 2026, Ranked.md",
+          "note_path": "Podcasts/Limitless/2026-12-24 - The 10 Biggest AI Moments of 2026, Ranked.md",
+          "processed_at": "2026-12-25T07:10:26.354370+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-23"
+      "latest_published": "2026-12-24"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
