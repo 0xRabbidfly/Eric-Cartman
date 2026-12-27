@@ -20,6 +20,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   thighs at least parallel. Drive the floor away, exhale at the top.
 - **Cues:** "spread the floor", "chest up, elbows under", knees out over the little toe.
 - **Video:** https://www.youtube.com/watch?v=8PMjqgR8Wa8
+- **Bar:** 20 kg
 
 ### Trap-bar deadlift
 - **Why:** heavy hip-and-knee extension with less lower-back stress than a straight bar.
@@ -29,6 +30,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   shoulders rise together. Lower under control, reset every rep.
 - **Cues:** "push, don't pull", "long spine", squeeze the glutes at the top, don't lean back.
 - **Video:** https://www.youtube.com/watch?v=EsqwERaSTMI
+- **Bar:** 20 kg
 
 ### Romanian deadlift (RDL)
 - **Why:** hamstring and glute strength through the hip hinge; protects the lower back when
@@ -38,6 +40,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   the hips forward to stand. Knees stay slightly bent the whole time.
 - **Cues:** "hips to the wall behind you", bar close to the legs, shoulders down and back.
 - **Video:** https://www.youtube.com/watch?v=5bJEigM5iVg
+- **Bar:** 20 kg
 
 ### Barbell hip thrust
 - **Why:** maximal glute loading with no spinal compression. Strong glutes power sprinting,
@@ -47,6 +50,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   Pause one second at the top, lower without touching down.
 - **Cues:** "ribs down, chin down", squeeze glutes not lower back, shins vertical at the top.
 - **Video:** https://www.youtube.com/watch?v=S_uZP4UH6J0
+- **Bar:** 20 kg
 
 ## Lower body — unilateral
 
@@ -120,6 +124,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   the hip, elbow close to the body, pause, lower fully.
 - **Cues:** "pull to the hip, not the armpit", hips level, no torso twist.
 - **Video:** https://www.youtube.com/watch?v=tLnlWj7LQ34
+- **Hint:** one dumbbell
 
 ### Landmine press (single arm)
 - **Why:** shoulder-safe pressing with a strong core component; the upward arc suits anyone
@@ -128,6 +133,8 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   shoulder, brace, press up and forward until the arm is straight. Lower with control.
 - **Cues:** ribs down, glutes tight, don't lean back.
 - **Video:** https://www.youtube.com/watch?v=9OW4SONxuGI
+- **Hint:** plates loaded on the bar end
+- **Bar:** 20 kg
 
 ## Core
 
@@ -183,6 +190,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   for the set distance. Set down with a hinge.
 - **Cues:** "walk like you're proud", no leaning, breathe behind the brace.
 - **Video:** https://www.youtube.com/watch?v=vi4X2iSOyiA
+- **Unit:** kg
 
 ## Power
 
@@ -209,6 +217,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   jump as high as possible, land soft with the bar under control, reset fully before the next.
 - **Cues:** "jump, don't lift", hips through, quiet landing.
 - **Video:** https://www.youtube.com/watch?v=rZGkx5PaZSM
+- **Bar:** 20 kg
 
 ### Kettlebell swing
 - **Why:** repeated explosive hip extension; power endurance for the posterior chain.
@@ -216,15 +225,20 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   floats to chest height. Arms are ropes. Let it fall and hinge again.
 - **Cues:** "it's a hinge, not a squat", stand up hard, glutes finish the swing.
 - **Video:** https://www.youtube.com/watch?v=bDCeXbMJVNs
+- **Hint:** one kettlebell
+- **Unit:** kg
 
 ### Hang power clean
 - **Why:** the highest power-output lift in the gym. Used only in the power block, once
   technique is clean.
 - **How:** bar at the hips, hinge to just above the knees. Explode the hips forward, shrug,
   pull the elbows high and fast, and catch the bar on the shoulders in a quarter squat.
-  Stand up. Lower to the hips and repeat.
+  Stand up. Lower to the hips and repeat. Move the bar as fast as you can on every rep:
+  speed is the point, so stop the set when it slows, and take the full rest so the next
+  set is as fast as the first.
 - **Cues:** "jump and catch", elbows fast, bar stays close.
 - **Video:** https://www.youtube.com/watch?v=CQgRkrtJaro
+- **Bar:** 20 kg
 
 ## Lower body — glutes and machines
 
@@ -237,6 +251,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   the whole foot.
 - **Cues:** "elbows inside the knees", chest proud, heels stay down.
 - **Video:** https://www.youtube.com/watch?v=CkFzgR55gho
+- **Hint:** one dumbbell
 
 ### Leg press
 - **Why:** heavy leg work with the back supported, so the quads and glutes can be loaded
@@ -247,6 +262,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   knees.
 - **Cues:** hips stay glued to the seat, knees follow the toes, smooth down and up.
 - **Video:** https://www.youtube.com/watch?v=p5dCqF7wWUw
+- **Hint:** plates on the sled
 
 ### Dumbbell reverse lunge
 - **Why:** single-leg strength with a gentler knee angle than a forward lunge. A long step
@@ -274,6 +290,7 @@ estimated 1RM. `/leg` or `/side` = per side. `RPE 8` = two reps left in the tank
   the body is a straight line from knees to shoulders. Squeeze for a second, lower slowly.
 - **Cues:** "ribs down, squeeze and hold", push through the heels, no arching.
 - **Video:** https://www.youtube.com/watch?v=PhTDzR0TpZs
+- **Hint:** the weight across your hips
 
 ### Leg curl
 - **Why:** hamstring strength at the knee, which balances all the squatting and pressing

@@ -11,6 +11,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FIELDS = {"Why": "why", "How": "how", "Cues": "cues", "Video": "video"}
+# Optional fields the app reads to show and store a load. An exercise only
+# carries the ones its block lists: Hint (what the number means), Bar (the
+# bar's weight, which makes the app take plates and add the bar), Unit.
+OPTIONAL_FIELDS = {"Hint": "loadHint", "Bar": "barKg", "Unit": "unit"}
+BAR_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*kg$")
 HEADING_RE = re.compile(r"^(#{2,3})\s+(.*?)\s*$")
 FIELD_RE = re.compile(r"^-\s+\*\*(\w+):\*\*\s*(.*)$")
 CONTINUATION_RE = re.compile(r"^\s{2,}(\S.*)$")
@@ -38,6 +43,12 @@ def parse_exercises(markdown: str) -> dict:
     def flush_field():
         if current is not None and field is not None:
             current[field] = " ".join(current[field].split())
+            if field == "barKg":
+                bar = BAR_RE.match(current[field])
+                if not bar:
+                    raise ValueError(f"{current['name']}: Bar must read like '20 kg', got {current[field]!r}")
+                kg = float(bar.group(1))
+                current[field] = int(kg) if kg.is_integer() else kg
 
     for line in markdown.splitlines():
         heading = HEADING_RE.match(line)
@@ -58,9 +69,9 @@ def parse_exercises(markdown: str) -> dict:
             continue
 
         match = FIELD_RE.match(line)
-        if match and match.group(1) in FIELDS:
+        if match and match.group(1) in {**FIELDS, **OPTIONAL_FIELDS}:
             flush_field()
-            field = FIELDS[match.group(1)]
+            field = {**FIELDS, **OPTIONAL_FIELDS}[match.group(1)]
             current[field] = match.group(2)
             continue
 
