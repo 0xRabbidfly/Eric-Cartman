@@ -63,6 +63,15 @@ PASS_NAMES = ["trend", "thesis", "blindspot", "bridge", "zeitgeist", "predict", 
 # Path to the daily research pipeline config (for must-follow list)
 PIPELINE_MD = Path(r"Z:\Projects\Eric-Cartman\.github\skills\obsidian-daily-research\pipeline.md")
 
+# X accounts whose forecasts are always scored (handles without "@"). The
+# predict pass pulls their posts straight from X, because the daily pipeline
+# only scans lab accounts and so never brings these into the vault.
+TRACKED_FORECASTERS: list[str] = []
+# Pinned to the daily pipeline's search model (pipeline.md, xai_model): post
+# search doesn't need the newer model, which costs ~8x more per call.
+FORECASTER_X_MODEL = "grok-4.3"
+DAILY_RESEARCH_SCRIPTS = PIPELINE_MD.parent / "scripts"  # vendored xai_x client
+
 
 # ---------------------------------------------------------------------------
 # Utility helpers
@@ -201,7 +210,7 @@ def claude_chat(system_prompt: str, user_prompt: str, web: bool = False) -> str 
     return None
 
 
-_ZEITGEIST_MAX_WORDS = 450
+_ZEITGEIST_MAX_WORDS = 600
 
 
 def fit_words(text: str, cap: int, label: str, truncate: bool = True) -> str:
@@ -212,9 +221,12 @@ def fit_words(text: str, cap: int, label: str, truncate: bool = True) -> str:
     n = len(text.split())
     if n <= cap:
         return text
+    # Rewrites overshoot the number they're given (461 for 450 on 12-27), so
+    # ask for a little less than the cap.
+    target = int(cap * 0.93)
     rewrite = claude_chat(
         "You are an editor. You cut words, never claims.",
-        f"Rewrite the text below in at most {cap} words. Keep its bold opening line if it has one, its "
+        f"Rewrite the text below in at most {target} words. Keep its bold opening line if it has one, its "
         "claims, its [[wikilinks]] exactly as written, and any closing question. Imperative voice for "
         "instructions; no notes to the editor. Return only the rewritten text.\n\n" + text,
     )
@@ -233,6 +245,50 @@ def fit_words(text: str, cap: int, label: str, truncate: bool = True) -> str:
             return " ".join(kept)
     print(f"  WARNING: {label} is {len(best.split())} words (cap {cap}) after one rewrite")
     return best
+
+
+def _link_resolves(target: str, names: set[str]) -> bool:
+    """Whether a wikilink target is a real note. `names` is lowercased:
+    Obsidian ignores case when it resolves links."""
+    target = target.strip()
+    return Path(target).name.lower() in names or (VAULT_PATH / f"{target}.md").exists()
+
+
+def _note_names(vault: dict) -> set[str]:
+    return {n["name"].lower() for n in vault["all_notes"]}
+
+
+def unlink_broken(text: str, vault: dict) -> str:
+    """Turn wikilinks to notes that don't exist into plain text."""
+    names = _note_names(vault)
+
+    def _sub(m: re.Match) -> str:
+        if _link_resolves(m.group(1), names):
+            return m.group(0)
+        print(f"  Unlinked (no such note): {m.group(1)}")
+        return m.group(2) or m.group(1)
+
+    return re.sub(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]", _sub, text)
+
+
+def thesis_parents(theses: list[dict]) -> dict[str, str]:
+    """Every thesis id -> the live thesis it counts as: itself, or the one it
+    was merged into, following chains."""
+    into = {t.get("id", ""): t["merged_into"] for t in theses
+            if t.get("status") == "merged" and t.get("merged_into")}
+    parents = {}
+    for t in theses:
+        tid = cur = t.get("id", "")
+        seen = {cur}
+        while cur in into and into[cur] not in seen:
+            cur = into[cur]
+            seen.add(cur)
+        parents[tid] = cur
+    return parents
+
+
+def live_theses(theses: list[dict]) -> list[dict]:
+    return [t for t in theses if not (t.get("status") == "merged" and t.get("merged_into"))]
 
 
 def parse_frontmatter(text: str) -> dict:
@@ -689,7 +745,7 @@ def pass_thesis(vault: dict, api_key: str) -> str:
     for thesis in theses:
         if thesis.get("status") == "merged" and thesis.get("merged_into"):
             merged.setdefault(thesis["merged_into"], []).append(thesis.get("id", "?"))
-    live = [t for t in theses if not (t.get("status") == "merged" and t.get("merged_into"))]
+    live = live_theses(theses)
     summaries = thesis_summaries(live, api_key)
     expl = {(c.get("source"), c.get("target")): c.get("explanation", "") for c in connections}
 
@@ -700,11 +756,15 @@ def pass_thesis(vault: dict, api_key: str) -> str:
         conns = thesis.get("connections", [])
         supporting = sum(1 for c in conns if not _is_contra(c.get("relationship", "")))
         contradicting = len(conns) - supporting
+        # New challenges must come from the same edges as the total. Counting
+        # any edge that touched the cluster gave "6 new" against 4 in all.
+        contra_pairs = {frozenset((c.get("source"), c.get("target")))
+                        for c in conns if _is_contra(c.get("relationship", ""))}
 
         # Evidence movement from the vault graph's detection dates.
         this_week = last4 = prev4 = 0
         latest = None
-        new_challenges = []
+        new_by_pair: dict[frozenset, dict] = {}
         for c in connections:
             if c.get("source") not in notes and c.get("target") not in notes:
                 continue
@@ -712,8 +772,9 @@ def pass_thesis(vault: dict, api_key: str) -> str:
             if not dt:
                 continue
             if _is_contra(c.get("relationship", "")):
-                if dt >= w4:
-                    new_challenges.append(c)
+                pair = frozenset((c.get("source"), c.get("target")))
+                if dt >= w4 and pair in contra_pairs:
+                    new_by_pair[pair] = c
                 continue
             latest = dt if latest is None or dt > latest else latest
             if dt >= week_ago:
@@ -722,6 +783,8 @@ def pass_thesis(vault: dict, api_key: str) -> str:
                 last4 += 1
             elif dt >= w8:
                 prev4 += 1
+
+        new_challenges = list(new_by_pair.values())
 
         if last4 == 0:
             trend = "Quiet"
@@ -755,7 +818,7 @@ def pass_thesis(vault: dict, api_key: str) -> str:
         if new_challenges:
             c = max(new_challenges, key=lambda c: c.get("detected_at", ""))
             why = (expl.get((c.get("source"), c.get("target"))) or "").strip()
-            why = (why[:117].rstrip() + "…") if len(why) > 120 else why
+            why = (why[:117].rsplit(" ", 1)[0].rstrip(" ,;:") + "…") if len(why) > 120 else why
             change += (f"; {len(new_challenges)} new challenge{'s' if len(new_challenges) > 1 else ''}: "
                        f"[[{Path(c['source']).name}]] ⟂ [[{Path(c['target']).name}]]"
                        + (f" — {why}" if why else ""))
@@ -959,7 +1022,9 @@ def pass_blindspot(vault: dict, api_key: str) -> str:
     tag_line = ", ".join(f"{t} ({c})" for t, c in tag_freq.most_common(45))
 
     # ---- 3. Theses --------------------------------------------------------
-    thesis_lines = [f"- {t.get('id')}: {t.get('statement', '')}" for t in theses if t.get("statement")]
+    # Merged theses are left out: gaps kept citing ids that no longer exist.
+    thesis_lines = [f"- {t.get('id')}: {t.get('statement', '')}"
+                    for t in live_theses(theses) if t.get("statement")]
 
     # ---- 4. Stat hint: recurring phrases in dailies (evidence, not output) --
     phrase_counts: Counter = Counter()
@@ -1093,29 +1158,41 @@ def pass_bridge(vault: dict, api_key: str) -> str:
     if not new:
         return f"_No new bridges detected {window_label}._\n"
 
-    # Highest confidence first; hand the model a few extra to choose from.
-    new.sort(key=lambda b: -float(b.get("confidence", 0)))
-    shortlist = new[: _BRIDGE_MAX * 2]
-
-    idx = _note_index(vault)
+    # A merged thesis counts as the one that absorbed it.
     theses = vault.get("theses", [])
-    thesis_of: dict[str, str] = {}
+    parents = thesis_parents(theses)
+    thesis_of: dict[str, set[str]] = defaultdict(set)
     for t in theses:
         for slug in t.get("notes", []):
-            thesis_of[slug] = t.get("id", "")
+            thesis_of[slug].add(parents[t.get("id", "")])
+
+    # Two notes already in one thesis aren't a cross-domain bridge. A note
+    # with no thesis can still bridge to anything.
+    cross = [b for b in new
+             if not (thesis_of.get(b.get("source", ""), set()) & thesis_of.get(b.get("target", ""), set()))]
+    same = len(new) - len(cross)
+    if not cross:
+        return f"_No new cross-cluster bridges {window_label} ({same} new, all within one thesis)._\n"
+
+    # Highest confidence first; hand the model a few extra to choose from.
+    cross.sort(key=lambda b: -float(b.get("confidence", 0)))
+    shortlist = cross[: _BRIDGE_MAX * 2]
+
+    idx = _note_index(vault)
 
     blocks = []
     for i, b in enumerate(shortlist, 1):
         s, t = b.get("source", ""), b.get("target", "")
         ns, nt = idx.get(s), idx.get(t)
-        ts, tt = thesis_of.get(s, "-"), thesis_of.get(t, "-")
+        ts, tt = (", ".join(sorted(thesis_of.get(x, ()))) or "-" for x in (s, t))
         blocks.append(
             f"--- Bridge {i} (confidence {b.get('confidence')}, detected {(_detected(b) or now):%Y-%m-%d}) ---\n"
             f"A: {Path(s).name}  [thesis: {ts}]\n   {_note_excerpt(ns, s)}\n"
             f"B: {Path(t).name}  [thesis: {tt}]\n   {_note_excerpt(nt, t)}\n"
             f"Detector's explanation: {b.get('explanation', '').strip()}\n"
         )
-    thesis_lines = [f"- {t.get('id')}: {t.get('statement', '')[:220]}" for t in theses if t.get("statement")]
+    thesis_lines = [f"- {t.get('id')}: {t.get('statement', '')[:220]}"
+                    for t in live_theses(theses) if t.get("statement")]
 
     prompt = (
         f"Below are cross-domain BRIDGES newly detected in a personal research vault: pairs of notes from "
@@ -1129,7 +1206,8 @@ def pass_bridge(vault: dict, api_key: str) -> str:
         "- **Thesis link:** which tracked thesis this strengthens, challenges, or connects (name the id), "
         "or 'none'. A bridge between two thesis clusters is the most valuable kind — say so if it is.\n"
         "- **Do:** one concrete action — a note to write (give a title), a question to test, or a source to read.\n\n"
-        "Use [[wikilinks]] with the exact note names given for A and B. Be terse; no preamble, no honourable mentions.\n\n"
+        "Use [[wikilinks]] with the exact note names given for A and B. Be terse; no preamble, no honourable mentions. "
+        "Never comment on the list itself: its size, quality, confidence scores or what you dropped.\n\n"
         "=== TRACKED THESES ===\n" + ("\n".join(thesis_lines) if thesis_lines else "(none)") + "\n\n"
         "=== BRIDGES ===\n" + "\n".join(blocks)
     )
@@ -1141,7 +1219,10 @@ def pass_bridge(vault: dict, api_key: str) -> str:
     else:
         print("  [claude] Used for bridge synthesis")
 
-    header = f"_{len(new)} new bridge{'s' if len(new) != 1 else ''} detected {window_label}._\n\n"
+    shown = len(re.findall(r"^### ", result or "", re.MULTILINE))
+    header = (f"_{len(new)} new bridge{'s' if len(new) != 1 else ''} detected {window_label}"
+              + (f"; {same} within one thesis left out" if same else "")
+              + (f"; top {shown} shown" if 0 < shown < len(cross) else "") + "._\n\n")
     return header + (result or "_Bridge synthesis failed._").strip() + "\n"
 
 
@@ -1245,7 +1326,7 @@ def pass_zeitgeist(vault: dict, api_key: str) -> str:
         "those elsewhere in the same digest.\n"
         "- The vault spans AI, agents, crypto, macro, markets and compute economics. The best subject "
         "is the one the fortnight's material most changes the reader's mind about.\n\n"
-        "Write an ESSAY of 350-450 words:\n"
+        f"Write an ESSAY of 350-{_ZEITGEIST_MAX_WORDS} words:\n"
         "- Open with one bold sentence stating the fortnight's central idea — a claim, not a topic.\n"
         "- Then 2-3 paragraphs of continuous argument developing ONE idea. Choose the "
         "questions the week genuinely forces, and reason about them: what follows if this is true, what "
@@ -1285,6 +1366,7 @@ def pass_zeitgeist(vault: dict, api_key: str) -> str:
         print("  [claude] Used for zeitgeist synthesis")
     if result:
         result = fit_words(result, _ZEITGEIST_MAX_WORDS, "essay", truncate=False)
+        result = unlink_broken(result, vault)
     vault["_zeitgeist_text"] = result or ""  # pass_predict scores the essay's own forecasts
     return (result or "_Zeitgeist synthesis failed._").strip() + "\n"
 
@@ -1391,6 +1473,54 @@ def _resolution_reading(vault: dict, candidates: list[dict], now: datetime,
     return _reading_lines(fake, datetime.min, len(picked))[::-1]
 
 
+def _forecaster_reading(api_key: str, since: datetime, now: datetime) -> tuple[list[str], dict[str, str]]:
+    """Posts by TRACKED_FORECASTERS since the last extraction, as reading
+    entries. Returns (lines, {entry key: post URL}). Fail-soft: on any error
+    the pass carries on with vault notes alone."""
+    handles = [h.lstrip("@") for h in TRACKED_FORECASTERS]
+    if not handles:
+        return [], {}
+    lines: list[str] = []
+    urls: dict[str, str] = {}
+    try:
+        if str(DAILY_RESEARCH_SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(DAILY_RESEARCH_SCRIPTS))
+        from vendor.last30days import xai_x
+        for i in range(0, len(handles), 10):  # allowed_x_handles caps at 10
+            chunk = handles[i:i + 10]
+            raw = xai_x.search_x_must_follow_batch(
+                api_key, FORECASTER_X_MODEL, chunk,
+                f"{since:%Y-%m-%d}", f"{now:%Y-%m-%d}", depth="quick",
+            )
+            usage = raw.get("usage") or {}
+            ticks = usage.get("cost_in_usd_ticks")
+            RUN_COST.record(
+                "xai", FORECASTER_X_MODEL,
+                (ticks / 10_000_000_000) if ticks else None,
+                usage.get("input_tokens") or usage.get("prompt_tokens") or 0,
+                usage.get("output_tokens") or usage.get("completion_tokens") or 0,
+            )
+            allowed = {h.lower() for h in chunk}
+            for it in xai_x.parse_x_response(raw):
+                handle = str(it.get("author_handle", "")).lstrip("@")
+                url = str(it.get("url", ""))
+                m = re.search(r"/status/(\d+)", url)
+                text = " ".join(str(it.get("text", "")).split())
+                if handle.lower() not in allowed or not m or not text:
+                    continue
+                key = f"x-{handle}-{m.group(1)}"
+                if key in urls:
+                    continue
+                urls[key] = url
+                lines.append(f"[[{key}]] ({it.get('date') or '?'}, X post by @{handle}): {text[:1200]}")
+        print(f"  tracked forecasters: {len(lines)} posts from "
+              + ", ".join("@" + h for h in handles) + f" since {since:%Y-%m-%d}")
+    except Exception as e:
+        print(f"  WARNING: tracked-forecaster fetch failed ({e}); extracting from vault notes only",
+              file=sys.stderr)
+    return lines, urls
+
+
 def _extract_predictions(api_key: str, reading: list[str], open_preds: list[dict], today: str) -> tuple[list[dict], dict[str, int]]:
     """One model call. Returns (new predictions, {existing_id: corroboration_count})."""
     open_list = "\n".join(f"- {p['id']}: {p['prediction'][:160]} ({p.get('who','?')})" for p in open_preds[:60])
@@ -1415,7 +1545,10 @@ def _extract_predictions(api_key: str, reading: list[str], open_preds: list[dict
         "'in 3-4 weeks' from a post dated 08-13 is due ~09-10; 'next year' is that year's 12-31; 'soon' "
         "is +90 days; 'by the end of the decade' is 2029-12-31. If no date can be inferred, skip it.\n"
         "- Attribute to the person, not the note. Forecasts in the Weekly Brain's own essay (the "
-        "[[weekly-brain-...]] entry) are attributed to \"Weekly Brain\".\n\n"
+        "[[weekly-brain-...]] entry) are attributed to \"Weekly Brain\".\n"
+        "- An entry marked 'X post by @handle' comes from a tracked forecaster: set who to that @handle "
+        "exactly and source_note to the entry's [[x-...]] key. A price or level target with a date is a "
+        "checkable outcome. Skip giveaways, promotions and advice with no outcome.\n\n"
         "=== ALREADY-OPEN PREDICTIONS ===\n" + (open_list or "(none)") + "\n\n"
         "=== NOTES ===\n" + "\n".join(reading)
     )
@@ -1521,6 +1654,9 @@ def pass_predict(vault: dict, api_key: str):
     if vault.get("_zeitgeist_text"):
         essay = " ".join(re.sub(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]", r"\1", vault["_zeitgeist_text"]).split())
         reading.append(f"[[weekly-brain-{today}]] ({today}, Weekly Brain's own essay): {essay}")
+    # Tracked forecasters' posts never reach the vault, so fetch them here.
+    fc_lines, fc_urls = _forecaster_reading(api_key, since, now)
+    reading.extend(fc_lines)
     open_preds = [p for p in preds if p.get("status") == "open"]
 
     # Open predictions with no due date can never be judged: date them or
@@ -1552,6 +1688,11 @@ def pass_predict(vault: dict, api_key: str):
         p["extracted_date"] = today
         p["status"] = "open"
         p.setdefault("corroborations", 0)
+        # A tracked forecaster's post isn't a vault note: keep its URL instead
+        # of a wikilink that would never resolve.
+        if p.get("source_note") in fc_urls:
+            p["source_url"] = fc_urls[p["source_note"]]
+            p["source_note"] = ""
     by_id = {p["id"]: p for p in preds}
     for pid, n in corr.items():
         if pid in by_id:
@@ -1604,7 +1745,7 @@ def pass_predict(vault: dict, api_key: str):
 
     def _fmt(p: dict, extra: str = "") -> str:
         src = p.get("source_note", "")
-        link = f" ([[{src}]])" if src else ""
+        link = f" ([[{src}]])" if src else (f" ([post]({p['source_url']}))" if p.get("source_url") else "")
         due = f", due {p['due']}" if p.get("due") else ""
         corr_s = f" · corroborated ×{p['corroborations']}" if p.get("corroborations") else ""
         return f"- {p['prediction']} — _{p.get('who', '?')}_{due}{corr_s}{link}{extra}"
@@ -1633,6 +1774,15 @@ def pass_predict(vault: dict, api_key: str):
     if board:
         lines.append("\n**Who's been right** (2+ judged calls): "
                      + " · ".join(f"{w} {r}/{n}" for w, r, n in board))
+    # Tracked forecasters always get a line, even before they have 2 judged calls.
+    tracked = []
+    for h in TRACKED_FORECASTERS:
+        name = "@" + h.lstrip("@")
+        right, n = next((v for w, v in score.items() if w.lower() == name.lower()), (0, 0))
+        n_open = sum(1 for p in still_open if _who(p).lower() == name.lower())
+        tracked.append(f"{name} {right}/{n} right, {n_open} open")
+    if tracked:
+        lines.append("\n**Tracked forecasters:** " + " · ".join(tracked))
     wb = score.get("Weekly Brain")
     wb_open = sum(1 for p in still_open if _who(p) == "Weekly Brain")
     if wb or wb_open:
@@ -1673,6 +1823,7 @@ def pass_predict(vault: dict, api_key: str):
 # that name now exists, so an unfinished ask carries over instead of mutating.
 
 _ONE_THING_MAX_WORDS = 80
+_ONE_THING_MAX_WEEKS = 4  # asked this many weeks and still undone: pick something else
 _NOTE_LINE_RE = re.compile(r"^\s*NOTE:\s*(.+?)\s*$", re.MULTILINE | re.IGNORECASE)
 
 
@@ -1721,6 +1872,17 @@ def load_one_thing_ledger() -> list[dict]:
     return ledger
 
 
+def _same_ask(a: str, b: str) -> bool:
+    """Same note name, allowing for one being a shortened form of the other."""
+    a, b = _slugify(a), _slugify(b)
+    return a == b or (min(len(a), len(b)) >= 8 and (a in b or b in a))
+
+
+def _one_thing_note(result: str) -> str | None:
+    m = _NOTE_LINE_RE.search(result or "")
+    return m.group(1).strip().strip("`*\"'") if m else None
+
+
 def synthesize_one_thing(api_key: str, sections: dict) -> tuple[str, list[dict]]:
     """Pick this week's one action from the action/blindspot passes.
 
@@ -1743,6 +1905,11 @@ def synthesize_one_thing(api_key: str, sections: dict) -> tuple[str, list[dict]]
             e["last_date"] = e.pop("prev_last_date", e.get("first_date"))
     prior = ledger[-1] if ledger and ledger[-1].get("status") == "open" else None
 
+    # An ask left undone for four weeks isn't going to be done by asking again.
+    # It stays out for good, or it would return next week as a "new" pick.
+    parked = [e["note"] for e in ledger if e.get("note") and e.get("status") in ("open", "replaced")
+              and e.get("weeks", 1) >= _ONE_THING_MAX_WEEKS]
+
     # The One Thing picks from [blindspot] and [bridge]; the other passes are
     # there to judge which pick matters most this week.
     _BUDGET = {"blindspot": 3000, "bridge": 2500, "zeitgeist": 1500, "thesis": 800}
@@ -1757,15 +1924,21 @@ def synthesize_one_thing(api_key: str, sections: dict) -> tuple[str, list[dict]]
         + (f" ({e.get('weeks', 1)} weeks)" if e.get("weeks", 1) > 1 else "")
         for e in ledger[-8:]
     ) or "- (none yet)"
-    if prior:
+    if parked:
         carry = (
+            "These were asked for weeks and never done, so they are OFF THE LIST: "
+            + "; ".join(f'"{n}"' for n in parked)
+            + ". Pick a DIFFERENT Blindspot or Bridge, not these under any name, and don't mention them.\n\n"
+        )
+    else:
+        carry = ""
+    if prior and prior["note"] not in parked:
+        carry += (
             f"Last week's One Thing is still undone after {prior.get('weeks', 1)} week(s): "
             f"\"{prior['note']}\". If it is still the most important thing, carry it over "
             "under the SAME NOTE name and shrink it to its next small step. Otherwise pick "
             "something else and say in a few words why the old ask no longer matters.\n\n"
         )
-    else:
-        carry = ""
 
     prompt = (
         f"Below are outputs from the analysis passes of a weekly digest over a personal "
@@ -1795,8 +1968,16 @@ def synthesize_one_thing(api_key: str, sections: dict) -> tuple[str, list[dict]]
     else:
         print("  [claude] Used for One Thing synthesis")
 
-    m = _NOTE_LINE_RE.search(result)
-    note = m.group(1).strip().strip("`*\"'") if m else None
+    note = _one_thing_note(result)
+    if note and any(_same_ask(note, n) for n in parked):
+        print(f"  One Thing: re-asked parked item {note!r}; asking again")
+        retry_prompt = prompt + f"\n\nYou just picked \"{note}\", which is off the list. Pick a different item."
+        retry = claude_chat(system, retry_prompt) or xai_chat(api_key, system, retry_prompt, effort="high")
+        retry_note = _one_thing_note(retry)
+        if retry_note and not any(_same_ask(retry_note, n) for n in parked):
+            result, note = retry, retry_note
+        else:
+            print(f"  WARNING: One Thing still picks {note!r} after {_ONE_THING_MAX_WEEKS}+ weeks")
     text = fit_words(_NOTE_LINE_RE.sub("", result).strip(), _ONE_THING_MAX_WORDS, "One Thing")
 
     if note and prior and _slugify(note) == _slugify(prior["note"]):
@@ -2339,10 +2520,25 @@ def _words(text: str) -> int:
     return len(text.split())
 
 
-def _section_metrics(report: str, sections: dict, one_thing: str, vault: dict) -> list[str]:
-    """Numbers the goals can be checked against, measured rather than judged."""
-    m = [f"- The One Thing: {_words(one_thing)} words; carried over: {'yes' if 'Carried over' in one_thing else 'no'}"]
-    ledger = load_json_safe(ONE_THING_FILE)
+_RECS_RE = re.compile(r"^[#*\s]*Prioriti[sz]ed recommendations\b", re.MULTILINE | re.IGNORECASE)
+
+
+def _past_recommendations(text: str) -> str:
+    """The recommendations onward from a past reflection. The first 3,000
+    characters used to be sent, which cut off before them."""
+    m = _RECS_RE.search(text)
+    return (text[m.start():] if m else text).strip()
+
+
+def _section_metrics(report: str, sections: dict, one_thing: str, vault: dict,
+                     ledger: list[dict] | None, new_predictions: list[dict], today: str) -> list[str]:
+    """Numbers the goals can be checked against, measured rather than judged.
+
+    `ledger` and `new_predictions` are this run's: neither is on disk yet."""
+    label = re.compile(r"^_Carried over, week \d+\._\s*")
+    m = [f"- The One Thing: {_words(label.sub('', one_thing))} words; carried over: {'yes' if 'Carried over' in one_thing else 'no'}"]
+    if ledger is None:
+        ledger = load_json_safe(ONE_THING_FILE)
     if isinstance(ledger, list) and ledger:
         done = sum(1 for e in ledger if e.get("status") == "done")
         longest = max((e.get("weeks", 1) for e in ledger if e.get("status") == "open"), default=0)
@@ -2355,18 +2551,21 @@ def _section_metrics(report: str, sections: dict, one_thing: str, vault: dict) -
     m.append(f"- Blindspots: {_words(b)} words; {len(re.findall(r'^### ', b, re.MULTILINE))} gaps; "
              f"{b.count('Open since')} marked Open since")
     z = sections.get("zeitgeist", "")
-    names = {n["name"] for n in vault["all_notes"]}
+    names = _note_names(vault)
     zl = re.findall(r"\[\[([^\]|#]+)", z)
-    m.append(f"- Zeitgeist: {_words(z)} words; {len(zl)} links, {sum(1 for l in zl if l not in names)} broken")
-    preds = vault.get("predictions", [])
+    m.append(f"- Zeitgeist: {_words(z)} words; {len(zl)} links, {sum(1 for l in zl if not _link_resolves(l, names))} broken")
+    preds = vault.get("predictions", []) + new_predictions
     sc = Counter(p.get("status") for p in preds)
+    this_run = Counter(p.get("status") for p in preds if p.get("resolved_date") == today)
+    overdue = sum(1 for p in preds if p.get("status") == "open" and (p.get("due") or "9999") < today)
     web = sum(1 for p in preds if p.get("resolved_via") == "web")
-    m.append(f"- Predictions: {dict(sc)}; web-resolved so far: {web}; undated open: "
+    m.append(f"- Predictions, this run: {len(new_predictions)} new; closed: {dict(this_run) or 'none'}")
+    m.append(f"  Predictions, all time: {dict(sc)}; open and overdue: {overdue}; web-resolved so far: {web}; undated open: "
              f"{sum(1 for p in preds if p.get('status') == 'open' and not p.get('due'))}")
     d = sections.get("discover", "")
     m.append(f"- Discover: {_words(d)} words; {len(re.findall(r'^- \*\*@', d, re.MULTILINE))} accounts")
     all_links = re.findall(r"\[\[([^\]|#]+)", report)
-    broken = sorted({l for l in all_links if Path(l).name not in names and not (VAULT_PATH / f"{l}.md").exists()
+    broken = sorted({l for l in all_links if not _link_resolves(l, names)
                      and not l.startswith("weekly-brain-")})
     m.append(f"- Whole report: {_words(report)} words; {len(all_links)} links, {len(broken)} broken"
              + (f" (e.g. {', '.join(broken[:3])})" if broken else ""))
@@ -2374,7 +2573,8 @@ def _section_metrics(report: str, sections: dict, one_thing: str, vault: dict) -
 
 
 def run_self_review(today: str, report: str, sections: dict, one_thing: str,
-                    vault: dict, friction: list[str], api_key: str) -> tuple[str, str]:
+                    vault: dict, friction: list[str], api_key: str,
+                    ledger: list[dict] | None, new_predictions: list[dict]) -> tuple[str, str]:
     """Run skill-reflection on this run. Returns (full reflection, short report section)."""
     print("\n[Self-review] skill-reflection against Section goals...")
     try:
@@ -2388,9 +2588,10 @@ def run_self_review(today: str, report: str, sections: dict, one_thing: str,
              for i, name in enumerate(PASS_NAMES, 1)]
     history = []
     if REFLECTIONS_DIR.exists():
-        for fp in sorted(REFLECTIONS_DIR.glob("obsidian-weekly-brain-*.md"))[-2:]:
-            if today not in fp.name:
-                history.append(f"--- {fp.stem} ---\n" + fp.read_text(encoding="utf-8", errors="replace")[:3000])
+        past = [fp for fp in sorted(REFLECTIONS_DIR.glob("obsidian-weekly-brain-*.md")) if today not in fp.name]
+        for fp in past[-2:]:
+            history.append(f"--- {fp.stem} ---\n"
+                           + _past_recommendations(fp.read_text(encoding="utf-8", errors="replace")))
     prompt = (
         "You are running the skill-reflection skill (instructions below) for `obsidian-weekly-brain`, "
         "at the end of an unattended run. All inputs are provided; do not ask questions.\n\n"
@@ -2405,11 +2606,12 @@ def run_self_review(today: str, report: str, sections: dict, one_thing: str,
         "=== skill-reflection SKILL.md (your instructions) ===\n" + reflection_skill + "\n\n"
         "=== obsidian-weekly-brain SKILL.md (calling skill) ===\n" + own_skill + "\n\n"
         "=== STEPS ===\n" + "\n".join(steps) + "\n\n"
-        "=== MEASURED METRICS ===\n" + "\n".join(_section_metrics(report, sections, one_thing, vault)) + "\n\n"
+        "=== MEASURED METRICS ===\n" + "\n".join(
+            _section_metrics(report, sections, one_thing, vault, ledger, new_predictions, today)) + "\n\n"
         "=== FRICTION (ERROR/WARNING lines from this run) ===\n"
         + ("\n".join(dict.fromkeys(friction)) or "(none)") + "\n\n"
-        "=== PREVIOUS REFLECTIONS ===\n" + ("\n\n".join(history) or "(none yet)") + "\n\n"
-        "=== THIS RUN'S REPORT ===\n" + report[:16000]
+        "=== PREVIOUS REFLECTIONS (recommendations only) ===\n" + ("\n\n".join(history) or "(none yet)") + "\n\n"
+        "=== THIS RUN'S REPORT ===\n" + report
     )
     system = "You are a skill reviewer. You measure a run against its stated goals and recommend specific fixes."
     raw = claude_chat(system, prompt)
@@ -2523,7 +2725,8 @@ def main():
     reflection = ""
     if run_all:
         try:
-            reflection, review = run_self_review(today, report, sections, one_thing, vault, friction, api_key)
+            reflection, review = run_self_review(today, report, sections, one_thing, vault, friction, api_key,
+                                                 one_thing_ledger, new_predictions)
             if review:
                 report = report.replace("\n---\n\n> Generated from", f"\n## Self-Review 🔧\n\n{review}\n---\n\n> Generated from", 1)
         except Exception as e:

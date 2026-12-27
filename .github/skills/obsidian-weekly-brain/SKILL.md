@@ -22,15 +22,19 @@ Blindspot "Note to write" or Bridge "Do", sized to under two hours
 and capped at 80 words. Each pick is logged in `Research/one-thing.json`; the next
 run marks it done if a Research note by that name has appeared, and an undone
 pick carries over under the same name ("Carried over, week N") instead of
-returning reworded.
+returning reworded. After 4 weeks undone it is dropped for good and a different
+Blindspot or Bridge is picked.
 
 1. **Trend Momentum** — Topics rising and cooling as a share of the notes you save
 2. **Thesis Health Check** — Each thesis's claim, how its evidence is moving, key dates, best read
 3. **Blindspot Detection** — What you keep reading with no Library note; open gaps carry over by name
 4. **Cross-Domain Bridges** — New bridge edges between notes from different clusters
-5. **Zeitgeist Snapshot** — A 350-450 word essay on the fortnight's biggest idea, rotating subject, with links
+5. **Zeitgeist Snapshot** — A 350-600 word essay on the fortnight's biggest idea, rotating subject, with links
 6. **Prediction Extraction** — Checkable, dated forecasts from sources and from the digest's own
-   essay; due ones are judged against the vault, then the web (cited); a "who's been right" scorecard
+   essay; due ones are judged against the vault, then the web (cited); a "who's been right" scorecard.
+   Accounts in `TRACKED_FORECASTERS` (top of `brain.py`) have their
+   posts since the last run pulled straight from X (one xAI search per 10 handles) and scored the
+   same way; each gets its own "Tracked forecasters" line. Add a handle to that list to track it.
 7. **Account Discovery** — X handles worth following, from curated-note provenance
 8. **Cost Tracking** — This run's cost plus the week's research spend
 
@@ -105,12 +109,12 @@ change it here when a goal changes.
 
 | Section | Goal | Working when |
 |---|---|---|
-| The One Thing | One small, finishable action for the week | <=80 words; picked from Blindspots or Bridges; an undone ask carries over by name; asks actually get done |
+| The One Thing | One small, finishable action for the week | <=80 words; picked from Blindspots or Bridges; an undone ask carries over by name for at most 4 weeks, then a different one is picked; asks actually get done |
 | Trend Momentum | Which topics you're reading more or less of | Ranked by share, not raw count; background tags (>12% of notes) excluded; each rising tag links its notes |
 | Thesis Health | Per thesis: the claim, how it's moving, key dates, one best read | Every live thesis has a one-line summary; merged theses fold into one line; most active first |
 | Blindspots | Gaps between what you read and what the Library holds | <=3 gaps, ~300 words total; a recurring gap keeps its name with "Open since"; long-open gaps shrink to a first step |
-| Cross-Domain Bridges | New links across clusters worth testing | Only bridges detected since the last report; each ends in a concrete "Do" |
-| Zeitgeist | One argued idea from the fortnight | 350-450 words; subject differs from recent essays unless it dominates; avoids the Blindspot/One Thing topics; 3-5 valid links; any forecast stated with a date |
+| Cross-Domain Bridges | New links across clusters worth testing | Only bridges detected since the last report, never two notes from one thesis; each ends in a concrete "Do" |
+| Zeitgeist | One argued idea from the fortnight | 350-600 words; subject differs from recent essays unless it dominates; avoids the Blindspot/One Thing topics; 3-5 valid links; any forecast stated with a date |
 | Predictions | A scored record of who calls the future right | New calls have a named source, checkable outcome and due date; few "unverifiable"; web verdicts cite a URL; scorecard grows |
 | Discover | Accounts worth following | One line per account; nothing suggested more than twice |
 | Run | A reliable, cheap, unattended run | One run per Sunday; no ERROR lines or xAI fallbacks; dry runs write nothing |
@@ -121,8 +125,8 @@ After the report is built, `brain.py` runs the `skill-reflection` skill on the
 run itself: one Claude call given `skill-reflection/SKILL.md` as its
 instructions, this SKILL.md (purpose and Section goals), measured metrics per
 section (word counts, link validity, repeat counts, prediction verdict mix),
-the run's ERROR/WARNING lines, the report, and the last two reflections for
-repeat detection. It is advisory and never edits this file.
+the run's ERROR/WARNING lines, the full report, and the recommendations from the
+last two reflections for repeat detection. It is advisory and never edits this file.
 
 - Full reflection: `Research/Reports/Skill Reflections/obsidian-weekly-brain-YYYY-MM-DD.md`
 - The report ends with a short **Self-Review** section: the top recommendations

@@ -624,10 +624,18 @@ def fetch_web(url: str, timeout: int = 15, max_chars: int = 8000) -> Dict[str, A
             },
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
+            data = resp.read()
+            content_type = resp.headers.get_content_type()
     except Exception as e:
         _log_error(f"Failed to fetch {url}: {e}")
         return {"type": "web", "url": url, "title": "", "content": "", "image_urls": [], "error": str(e)}
+
+    # Decoding a PDF as text gives pages of noise that look like content.
+    if data.lstrip()[:5] == b"%PDF-" or content_type == "application/pdf":
+        _log_error(f"{url} is a PDF, not a web page")
+        return {"type": "pdf", "url": url, "title": "", "content": "", "image_urls": [],
+                "error": "This is a PDF — download it and extract the text with fitz or pypdf"}
+    raw = data.decode("utf-8", errors="replace")
 
     # Extract <title>
     title_match = re.search(r"<title[^>]*>(.*?)</title>", raw, re.IGNORECASE | re.DOTALL)
