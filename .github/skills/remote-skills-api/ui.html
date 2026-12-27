@@ -2022,7 +2022,7 @@
       gymSession.assessmentFailed = false;
       gymSession.job = null;
       gymSession.foldOverride = new Map();
-      gymSession.bigStep = null;
+      gymBigReset();
       gymSession.revealNext = true;
       document.getElementById('gymScroll').innerHTML = '<div class="gym-empty">Loading…</div>';
       try {
@@ -2402,7 +2402,7 @@
         ${big ? `<div class="gym-bignav">
           <button type="button" class="bn-prev" onclick="gymBigGo(-1)">◀ Back</button>
           <div class="bn-pos"></div>
-          <button type="button" class="bn-next" onclick="gymBigGo(1)">Next ▶</button>
+          <button type="button" class="bn-next" onclick="gymBigNext()">Next ▶</button>
         </div>` : ''}</div>`;
       if (!readOnly) gymUpdateFocus({ instant: true });
     }
@@ -2503,6 +2503,7 @@
       const key = gymEntryKey(itemId, setNo);
       const entry = gymSession.entries.get(key)
         || { itemId, set: setNo, load: null, loadType: item.loadType, reps: null, rpe: null, note: '' };
+      const wasDone = gymSetDone(item, setNo);
       const text = String(raw).trim();
       entry[field] = text === '' ? null : Number(text);
       if (Number.isNaN(entry[field])) entry[field] = null;
@@ -2515,6 +2516,12 @@
         if (!entry.assumed.length) delete entry.assumed;
       }
       gymSession.entries.set(key, entry);
+      // A set that just got done moves to the end, so the entries keep the
+      // order the sets were done in, also after a reload (see gymNextSet).
+      if (!wasDone && gymSetDone(item, setNo)) {
+        gymSession.entries.delete(key);
+        gymSession.entries.set(key, entry);
+      }
       // Keep the green "logged" border in step with what was just typed.
       if (el) el.classList.toggle('filled', String(raw).trim() !== '');
       gymQueueSave();
@@ -2641,7 +2648,10 @@
       }
       // The RPE going in is the moment the set ended. A correction to an RPE
       // already logged doesn't restart anything.
-      if ((before === null || before === undefined) && value !== null) gymRestAfter(item, n);
+      if ((before === null || before === undefined) && value !== null) {
+        gymRestAfter(item, n);
+        gymSession.bigRpeIn = item;
+      }
       gymUpdateFocus();
     }
 
@@ -2849,12 +2859,40 @@
       return out;
     }
 
-    // Where the athlete goes after this set: the next set (in a superset, the
-    // other exercise's), or the next card.
+    // The set to do after order[at], passing over sets already logged. A
+    // superset's round may be done in either order, so the other exercise's
+    // set of the same round comes first if it is still open; otherwise it is
+    // the first open set further on, and when none is left there, the first
+    // open one from the top: exercises can be done in any order.
+    function gymSetAfter(order, at) {
+      const open = x => !gymSetDone(x.item, x.n);
+      const cur = order[at];
+      if (cur) {
+        const group = gymGroup(cur.item);
+        const peer = order.find(x => x !== cur && x.n === cur.n && group.includes(x.item) && open(x));
+        if (peer) return peer;
+      }
+      return order.slice(at + 1).find(open) || order.slice(0, Math.max(at, 0)).find(open) || null;
+    }
+
+    // The set to do now: the one after the set done most recently, which need
+    // not be the furthest down the page. Null when every set is done.
+    function gymNextSet(order = gymSetOrder()) {
+      let at = -1;
+      for (const key of gymSession.entries.keys()) {
+        const i = order.findIndex(x => gymEntryKey(x.item.id, x.n) === key);
+        if (i >= 0 && gymSetDone(order[i].item, order[i].n)) at = i;
+      }
+      return gymSetAfter(order, at);
+    }
+
+    // Where the athlete goes after this set: the next set still to do (in a
+    // superset, the other exercise's), or another card. Null when no other
+    // set is left, so no rest is started.
     function gymNextWhat(item, n) {
       const order = gymSetOrder();
       const at = order.findIndex(x => x.item === item && x.n === n);
-      const nx = order[at + 1];
+      const nx = at < 0 ? null : gymSetAfter(order, at);
       if (!nx) return null;
       return gymGroup(item).includes(nx.item) ? `${nx.item.label} · set ${nx.n} next` : `Next: ${nx.item.label}`;
     }
@@ -2956,33 +2994,36 @@
       if (gym.showing !== 'session' || gymSessionReadOnly()) return;
       const order = gymSetOrder().map(x => ({ ...x, done: gymSetDone(x.item, x.n) }));
       const doneCount = order.filter(x => x.done).length;
-      // The next set is the first blank one after the last set touched, so a
-      // set skipped as written doesn't hold the marker back.
-      let last = -1;
-      order.forEach((x, i) => { if (x.done) last = i; });
-      const next = order.slice(last + 1).find(x => !x.done) || order.find(x => !x.done) || null;
+      // Counted from the set done last, so a set skipped as written doesn't
+      // hold the marker back until the rest is done.
+      const next = gymNextSet(order);
       document.querySelectorAll('.gym-setrow.next').forEach(r => r.classList.remove('next'));
       const nextRow = next ? gymSetRow(next.item.id, next.n) : null;
       if (nextRow) nextRow.classList.add('next');
 
       const active = document.activeElement;
+      const itemDone = it => order.filter(x => x.item === it).every(x => x.done);
       let deferred = false;
       for (const item of s.day.items) {
         const card = gymCard(item.id);
         if (!card) continue;
-        const finished = order.filter(x => x.item === item).every(x => x.done);
-        const wasFinished = card.classList.contains('finished');
+        const finished = itemDone(item);
         card.classList.toggle('finished', finished);
         card.querySelector('.gi-sum').innerHTML = gymItemSummary(item, finished);
+        // A superset folds as one: its cards stay open until the last set of
+        // every exercise in it is in, then fold together.
+        const allDone = gymGroup(item).every(itemDone);
+        const wasAllDone = card.dataset.allDone === '1';
+        card.dataset.allDone = allDone ? '1' : '';
         const override = gymSession.foldOverride.get(item.id);
-        let fold = override !== undefined ? override : finished;
+        let fold = override !== undefined ? override : allDone;
         if (gymBigActive()) fold = false;
         if (override === undefined && fold) {
           const typing = active && active.tagName === 'INPUT' && card.contains(active);
           const open = card.querySelector('.gym-rpepick, .gym-copy');
           if (typing || open) fold = false;
           // Just finished: fold after a beat, so the last tap is seen landing.
-          else if (!wasFinished && !instant) { fold = false; deferred = true; }
+          else if (!wasAllDone && !instant) { fold = false; deferred = true; }
         }
         card.classList.toggle('folded', fold);
         const btn = card.querySelector('.gi-fold');
@@ -3005,10 +3046,12 @@
     }
 
     // ── Big view ──
-    // One exercise (or one superset) at a time, large type and controls, high
-    // contrast. Remembered per athlete on this device. Back and Next move
-    // between exercises, and finishing an exercise's last set moves on by
-    // itself after a beat. The last step also shows the notes and Finish.
+    // One exercise at a time, large type and controls, high contrast.
+    // Remembered per athlete on this device. Back and Next move between
+    // exercises. It also moves by itself after a beat: across a superset when a
+    // set's RPE goes in, and on to the next exercise with a set still to do
+    // when an exercise or superset is finished. The last step also shows the
+    // notes and Finish.
     function gymBigKey() { return `gym_big_${gym.profileId}`; }
 
     function gymBigOn() {
@@ -3019,42 +3062,37 @@
 
     function gymSetBig(on) {
       try { localStorage.setItem(gymBigKey(), on ? '1' : '0'); } catch { /* this visit only */ }
-      gymSession.bigStep = null;
+      gymBigReset();
       renderGymSession();
       document.getElementById('gymScroll').scrollTop = 0;
       if (gymTimer.tick) { document.getElementById('gymTimer').dataset.sig = ''; gymRenderTimer(); }
     }
 
-    function gymBigSteps() {
-      const steps = [];
-      const taken = new Set();
-      for (const item of gymSession.data.day.items) {
-        if (taken.has(item)) continue;
-        const group = gymGroup(item);
-        group.forEach(it => taken.add(it));
-        steps.push(group);
-      }
-      return steps;
+    function gymBigReset() {
+      clearTimeout(gymSession.bigMove);
+      Object.assign(gymSession, { bigStep: null, bigMove: null, bigMovedAt: 0, bigRpeIn: null });
     }
 
-    function gymStepDone(step) {
-      return step.every(item => {
-        for (let n = 1; n <= gymRowCount(item); n += 1) if (!gymSetDone(item, n)) return false;
-        return true;
-      });
+    // Every exercise is its own step, a superset's too: two cards on one step
+    // left the second below the screen, and Next went past it unseen.
+    function gymBigSteps() { return gymSession.data.day.items; }
+
+    function gymItemDone(item) {
+      for (let n = 1; n <= gymRowCount(item); n += 1) if (!gymSetDone(item, n)) return false;
+      return true;
     }
 
     function gymApplyBig() {
       if (!gymBigActive()) return;
       const steps = gymBigSteps();
+      const nx = gymNextSet();
       if (gymSession.bigStep === null || gymSession.bigStep === undefined) {
-        const open = steps.findIndex(st => !gymStepDone(st));
-        gymSession.bigStep = open < 0 ? steps.length - 1 : open;
-        gymSession.bigWasDone = gymStepDone(steps[gymSession.bigStep]);
+        gymSession.bigStep = nx ? steps.indexOf(nx.item) : steps.length - 1;
+        gymSession.bigWasDone = gymGroup(steps[gymSession.bigStep]).every(gymItemDone);
       }
       const at = Math.max(0, Math.min(gymSession.bigStep, steps.length - 1));
-      const ids = new Set(steps[at].map(i => i.id));
-      document.querySelectorAll('#gymSess .gym-item').forEach(c => c.classList.toggle('big-on', ids.has(c.dataset.item)));
+      const item = steps[at];
+      document.querySelectorAll('#gymSess .gym-item').forEach(c => c.classList.toggle('big-on', c.dataset.item === item.id));
       const last = at === steps.length - 1;
       document.getElementById('gymSess').classList.toggle('big-last', last);
       const pos = document.querySelector('.gym-bignav .bn-pos');
@@ -3064,24 +3102,54 @@
       if (prev) prev.disabled = at === 0;
       if (next) next.disabled = last;
 
-      // The exercise just got its last set: move on after a beat, so the tap
-      // is seen landing. Coming back to a finished exercise doesn't bounce.
-      const doneNow = gymStepDone(steps[at]);
-      if (doneNow && !gymSession.bigWasDone && !last) {
-        setTimeout(() => {
-          if (gymBigActive() && gymSession.bigStep === at && !document.querySelector('.gym-rpepick, .gym-copy')) gymBigGo(1);
+      // Move on after a beat, so the tap is seen landing: when the exercise or
+      // superset just got its last set, or when an RPE went in and the other
+      // exercise of the superset is up. Coming back to a finished exercise
+      // doesn't bounce.
+      const group = gymGroup(item);
+      const doneNow = group.every(gymItemDone);
+      const swap = gymSession.bigRpeIn === item && nx && nx.item !== item && group.includes(nx.item);
+      gymSession.bigRpeIn = null;
+      if ((doneNow && !gymSession.bigWasDone) || swap) {
+        clearTimeout(gymSession.bigMove);
+        gymSession.bigMove = setTimeout(() => {
+          gymSession.bigMove = null;
+          if (!gymBigActive() || gymSession.bigStep !== at || document.querySelector('.gym-rpepick, .gym-copy')) return;
+          if (gymBigMoveOn()) gymSession.bigMovedAt = Date.now();
         }, 1200);
       }
       gymSession.bigWasDone = doneNow;
     }
 
+    // To the exercise of the next set still to do. With everything done, to
+    // the last step, which has the notes and Finish. False if already there.
+    function gymBigMoveOn() {
+      const steps = gymBigSteps();
+      const nx = gymNextSet();
+      const to = nx ? steps.indexOf(nx.item) : steps.length - 1;
+      if (to === gymSession.bigStep) return false;
+      gymBigGo(to - gymSession.bigStep);
+      return true;
+    }
+
+    // Next. While a move is on its way the tap makes that move now, and just
+    // after one it does nothing: either way it was meant for that move, and
+    // going one further would skip an exercise.
+    function gymBigNext() {
+      if (gymSession.bigMove && gymBigMoveOn()) return;
+      if (Date.now() - (gymSession.bigMovedAt || 0) < 1000) return;
+      gymBigGo(1);
+    }
+
     function gymBigGo(delta) {
+      clearTimeout(gymSession.bigMove);
+      gymSession.bigMove = null;
       const steps = gymBigSteps();
       const to = Math.max(0, Math.min((gymSession.bigStep || 0) + delta, steps.length - 1));
       document.querySelector('.gym-rpepick')?.remove();
       document.querySelector('.gym-copy')?.remove();
       gymSession.bigStep = to;
-      gymSession.bigWasDone = gymStepDone(steps[to]);
+      gymSession.bigWasDone = gymGroup(steps[to]).every(gymItemDone);
       gymApplyBig();
       document.getElementById('gymScroll').scrollTop = 0;
     }
