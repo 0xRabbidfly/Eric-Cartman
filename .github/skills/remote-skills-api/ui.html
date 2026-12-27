@@ -3738,6 +3738,22 @@
       };
       const trend = Object.entries(LIFT_NAMES).map(([key, name]) => {
         const points = data.maxTrend[key];
+        // A lift done at bodyweight has nothing added to show, so it reads as
+        // reps, and its 1RM counts the athlete's own weight.
+        const own = (data.bodyweightLifts || {})[key];
+        const added = ((data.maxes || {})[key] || {}).threeRm;
+        if (own && own.points.length && !added) {
+          const first = own.points[0], best = own.points[own.points.length - 1];
+          const gain = best.reps - first.reps;
+          const spark = gymSparkline(own.points.map(p => ({ week: p.week, value: p.reps })));
+          return `<div class="gym-statrow">
+            <div class="sr-label" style="width:auto">${name.replace('Weighted pull-up', 'Pull-up')}</div>
+            <div class="sr-mid">${best.reps} strict rep${best.reps === 1 ? '' : 's'} · W${best.week}${gain > 0 ? ` · +${gain}` : ''}${
+              own.e1rm ? '<br>1RM includes bodyweight' : ''}</div>
+            <div class="sr-value">${own.e1rm ? `${gymShowWeight(own.e1rm)} ${gymWeightUnit()}` : '—'}</div>
+            ${spark ? `<div class="sr-spark">${spark}</div>` : ''}
+          </div>`;
+        }
         if (!points || !points.length) {
           // No tested 3RM — but a pull-up ramp that never cleared a triple
           // still produced a real measurement, max clean bodyweight reps, and
@@ -3764,7 +3780,7 @@
           <div class="sr-label" style="width:auto">${name}</div>
           <div class="sr-mid">3RM ${gymShowWeight(latest.threeRm)} · W${latest.testedWeek || latest.week}${
             showDelta ? ` · ${sign}${gymShowWeight(delta)} ${gymWeightUnit()}` : ''}</div>
-          <div class="sr-value">${gymShowWeight(latest.e1rm)} ${gymWeightUnit()}</div>
+          <div class="sr-value">${gymShowWeight(own && own.e1rm ? own.e1rm : latest.e1rm)} ${gymWeightUnit()}</div>
           ${spark ? `<div class="sr-spark">${spark}</div>` : ''}
         </div>`;
       }).join('');

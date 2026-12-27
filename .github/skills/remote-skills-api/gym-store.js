@@ -325,7 +325,7 @@ function createGymStore(dataRoot, { libraryPath = DEFAULT_LIBRARY_PATH } = {}) {
   function listProfiles(localToday = localDateString(new Date())) {
     requireEnabled();
     const { profiles = [] } = readJson(at('profiles.json'), { profiles: [] });
-    return profiles.map((p) => {
+    return profiles.map(({ bodyweightKg, ...p }) => {   // private to the athlete's own stats
       const state = sequenceState(p.id);
       return {
         ...p,
@@ -863,6 +863,22 @@ function createGymStore(dataRoot, { libraryPath = DEFAULT_LIBRARY_PATH } = {}) {
    */
   const TONNAGE_RESULTS = new Set(['reps', 'reps_per_side']);
 
+  /**
+   * Lifts where the athlete is the weight: each rep moves all of them, plus
+   * whatever was added. Not every `bodyweight_plus_kg` item, since a back
+   * extension moves only part of the body. Counted once the profile has a
+   * `bodyweightKg`.
+   */
+  const WHOLE_BODY_LIFTS = new Set(['pull-up-weighted']);
+
+  /** Kilograms moved per rep, or null when the set doesn't count towards tonnage. */
+  function tonnageLoad(entry, item, profile) {
+    if (!item || !TONNAGE_RESULTS.has(item.resultType) || typeof entry.load !== 'number') return null;
+    if (TONNAGE_TYPES.has(entry.loadType)) return entry.load;
+    const wholeBody = entry.loadType === 'bodyweight_plus_kg' && WHOLE_BODY_LIFTS.has(item.exerciseKey);
+    return wholeBody && typeof profile.bodyweightKg === 'number' ? profile.bodyweightKg + entry.load : null;
+  }
+
   /** `localToday` is injectable for the same reason as in listProfiles: it drives `pace`. */
   function getStats(profileId, localToday = localDateString(new Date())) {
     const profile = requireProfile(profileId);
@@ -887,10 +903,10 @@ function createGymStore(dataRoot, { libraryPath = DEFAULT_LIBRARY_PATH } = {}) {
         const items = new Map((day.items || []).map((i) => [i.id, i]));
         for (const entry of log.entries) {
           const item = items.get(entry.itemId);
-          if (item && TONNAGE_RESULTS.has(item.resultType)
-              && TONNAGE_TYPES.has(entry.loadType) && typeof entry.load === 'number') {
+          const perRep = tonnageLoad(entry, item, profile);
+          if (perRep !== null) {
             const sides = item.resultType === 'reps_per_side' ? 2 : 1;
-            tonnage += entry.load * (entry.reps || 0) * sides;
+            tonnage += perRep * (entry.reps || 0) * sides;
           }
           if (typeof entry.rpe === 'number') {
             rpeSum += entry.rpe;
@@ -943,11 +959,48 @@ function createGymStore(dataRoot, { libraryPath = DEFAULT_LIBRARY_PATH } = {}) {
       weeks,
       maxTrend,
       loadTrend: workingLoadTrend(profileId),
+      bodyweightLifts: bodyweightLifts(profileId, profile, maxes),
       baselines,
       baselineTrend,
       maxes,
       pace,
     };
+  }
+
+  /**
+   * Tested lifts whose load is what is added to the athlete, the weighted
+   * pull-up. At bodyweight that load is 0, so a 3RM of 0 hides both the work
+   * and the progress. `points` holds each week the most reps in one set with
+   * nothing added went up. `e1rm` is the same 3RM estimate as every other lift,
+   * on bodyweight plus what was added; it needs the profile's `bodyweightKg`
+   * and a tested triple, and is null without them.
+   */
+  function bodyweightLifts(profileId, profile, maxes) {
+    const keys = Object.keys(maxes).filter((k) => maxes[k] && maxes[k].loadType === 'bodyweight_plus_kg');
+    const lifts = {};
+    for (const key of keys) {
+      const { threeRm } = maxes[key];
+      const known = typeof profile.bodyweightKg === 'number' && typeof threeRm === 'number';
+      lifts[key] = { e1rm: known ? estimateOneRm(profile.bodyweightKg + threeRm) : null, points: [] };
+    }
+    for (let week = 1; keys.length && week <= PROGRAM_WEEKS; week += 1) {
+      const meta = readJson(at(profileId, 'weeks', `W${week}.json`), null);
+      if (!meta || !Array.isArray(meta.days)) continue;
+      for (const day of meta.days) {
+        const log = readLog(profileId, week, day.day);
+        if (!log) continue;
+        for (const item of day.items || []) {
+          if (!lifts[item.exerciseKey] || item.loadType !== 'bodyweight_plus_kg') continue;
+          const reps = bestBodyweightReps(log.entries, item);
+          const { points } = lifts[item.exerciseKey];
+          const last = points[points.length - 1];
+          if (!reps || (last && reps <= last.reps)) continue;
+          if (last && last.week === week) last.reps = reps;
+          else points.push({ week, reps });
+        }
+      }
+    }
+    return lifts;
   }
 
   /**

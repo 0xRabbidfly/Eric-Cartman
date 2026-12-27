@@ -910,6 +910,57 @@ test('tonnage ignores a distance carry and counts a per-side item on both sides'
   assert.equal(store.getStats('athlete-b').weeks.find((w) => w.week === 1).tonnage, 800);
 });
 
+test('a bodyweight lift reports its reps, and a 1RM that counts the athlete', () => {
+  const root = pullUpFixture();
+  const store = createGymStore(root);
+  const pull = (set, reps, load = 0) => ({ itemId: 'c-pull-up-weighted', set, load, loadType: 'bodyweight_plus_kg', reps, rpe: 9, note: '' });
+  const lift = () => createGymStore(root).getStats('athlete-b').bodyweightLifts['pull-up-weighted'];
+  const log = (week, day, entries) => store._writeJson(path.join(root, 'athlete-b', 'logs', `W${week}D${day}.json`),
+    { profileId: 'athlete-b', week, day, status: 'complete', performedOn: '2026-09-11', entries });
+  const max = (threeRm) => {
+    const file = path.join(root, 'athlete-b', 'maxes.json');
+    const maxes = store._readJson(file, {});
+    maxes['pull-up-weighted'] = { threeRm, loadType: 'bodyweight_plus_kg', testedWeek: 5 };
+    store._writeJson(file, maxes);
+  };
+  log(1, 1, [pull(1, 2), pull(2, 1)]);
+  log(3, 1, [pull(1, 2)]);                        // no better, so no new point
+  log(5, 1, [pull(1, 3), pull(2, 8, 5)]);         // the 8 had 5 kg added: not strict bodyweight reps
+  log(5, 2, [pull(1, 6)]);                        // better later the same week: one point, not two
+  max(0);
+  assert.deepEqual(lift(), { e1rm: null, points: [{ week: 1, reps: 2 }, { week: 5, reps: 6 }] });
+
+  const profiles = store._readJson(path.join(root, 'profiles.json'), {});
+  profiles.profiles.find((p) => p.id === 'athlete-b').bodyweightKg = 70;
+  store._writeJson(path.join(root, 'profiles.json'), profiles);
+  assert.equal(lift().e1rm, 75.6);                // 70 × 1.08
+  max(5);
+  assert.equal(lift().e1rm, 81);                  // (70 + 5) × 1.08
+  max(null);
+  assert.equal(lift().e1rm, null);                // never a clean triple: nothing to estimate from
+  assert.ok(createGymStore(root).listProfiles('2026-09-14').every((p) => !('bodyweightKg' in p)));
+});
+
+test('tonnage counts the athlete on a pull-up, once their weight is known', () => {
+  const root = pullUpFixture();
+  const store = createGymStore(root);
+  const file = path.join(root, 'athlete-b', 'weeks', 'W1.json');
+  const week = store._readJson(file, null);
+  week.days[0].items.push({ ...week.days[0].items[1], id: 'd-back-extension', exerciseKey: '45-back-extension' });
+  store._writeJson(file, week);
+  const set = (itemId, n, load, reps) => ({ itemId, set: n, load, loadType: 'bodyweight_plus_kg', reps, rpe: 9, note: '' });
+  store._writeJson(path.join(root, 'athlete-b', 'logs', 'W1D1.json'), {
+    profileId: 'athlete-b', week: 1, day: 1, status: 'complete', performedOn: '2026-09-11',
+    entries: [set('c-pull-up-weighted', 1, 0, 4), set('c-pull-up-weighted', 2, 5, 3), set('d-back-extension', 1, 5, 10)],
+  });
+  const tonnage = () => createGymStore(root).getStats('athlete-b').weeks[0].tonnage;
+  assert.equal(tonnage(), 0);                     // no weight on file: as before
+  const profiles = store._readJson(path.join(root, 'profiles.json'), {});
+  profiles.profiles.find((p) => p.id === 'athlete-b').bodyweightKg = 70;
+  store._writeJson(path.join(root, 'profiles.json'), profiles);
+  assert.equal(tonnage(), 70 * 4 + 75 * 3);       // the back extension still adds nothing
+});
+
 test('estimateOneRm rounds a half-way case up, the way gymlib.py does', () => {
   // 18.75 × 1.08 is exactly 20.25. Half-to-even would give 20.2 and disagree
   // with the Stats view, which shows whatever this function wrote.
