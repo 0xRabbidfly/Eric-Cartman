@@ -1896,6 +1896,12 @@ app.get('/report/:filename', (req, res) => {
 // ---------------------------------------------------------------------------
 // Serve the UI
 // ---------------------------------------------------------------------------
+// The page's markdown renderer, so it doesn't depend on the phone reaching a CDN.
+const MARKED_PATH = path.join(path.dirname(require.resolve('marked')), '..', 'marked.min.js');
+app.get('/vendor/marked.min.js', (req, res) => {
+  res.sendFile(MARKED_PATH, { maxAge: '1d' });
+});
+
 app.get('/', (req, res) => {
   const uiPath = path.join(__dirname, 'ui.html');
   if (fs.existsSync(uiPath)) {

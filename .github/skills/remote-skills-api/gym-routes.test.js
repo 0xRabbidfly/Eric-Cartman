@@ -5,6 +5,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
+const vm = require('vm');
 
 const { localDateString } = require('./gym-store');
 
@@ -98,6 +99,17 @@ const put = (url, body) => fetch(`${BASE}${url}`, {
 test('profiles reports the app-wide weight unit, kg when none is set', async () => {
   const body = await (await get('/api/gym/profiles')).json();
   assert.equal(body.units, 'kg');
+});
+
+test('the page gets its markdown renderer from this server', async () => {
+  const page = await (await fetch(`${BASE}/`)).text();
+  assert.match(page, /<script src="\/vendor\/marked\.min\.js">/);
+  const res = await fetch(`${BASE}/vendor/marked.min.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /javascript/);
+  const scope = vm.createContext({});   // as a page runs it: no module, a global `marked`
+  vm.runInContext(await res.text(), scope);
+  assert.match(scope.marked.parse('**bold**'), /<strong>bold<\/strong>/);
 });
 
 test('gym routes require the bearer token', async () => {

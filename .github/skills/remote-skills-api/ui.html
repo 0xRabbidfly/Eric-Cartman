@@ -1373,8 +1373,17 @@
     </button>
   </div>
 
-  <!-- Markdown renderer (loaded from CDN since marked is lightweight) -->
-  <script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+  <!-- Markdown renderer, from this server: a phone that reached the page can
+       reach it too. The CDN is only a backup, loaded without holding up the
+       page. With neither, renderMarkdown shows plain text. -->
+  <script src="/vendor/marked.min.js"></script>
+  <script>
+    if (typeof marked === 'undefined') {
+      const backup = document.createElement('script');
+      backup.src = 'https://cdn.jsdelivr.net/npm/marked@15/marked.min.js';
+      document.head.appendChild(backup);
+    }
+  </script>
   <script>
     // ── State ──
     let API_TOKEN  = localStorage.getItem('skills_api_token');
@@ -2460,7 +2469,7 @@
         ? '<button class="gym-finish" onclick="retryGymAssessment()">Retry the assessment</button>'
         : '';
       const assessment = gymSession.assessment
-        ? `<div class="gym-assess">${marked.parse(gymSession.assessment)}</div>${retry}`
+        ? `<div class="gym-assess">${renderMarkdown(gymSession.assessment, {})}</div>${retry}`
         : gymSession.job
           ? '<div class="gym-assess">Assessing the session… this takes a minute or two.</div>'
           : '';
@@ -3826,7 +3835,7 @@
         scroll.innerHTML = list.map((a, i) => `
           <details class="gym-note" ${i === 0 ? 'open' : ''}>
             <summary>W${a.week} D${a.day} · ${gymShortDate(a.modified.slice(0, 10))}</summary>
-            <div class="gn-body">${marked.parse(a.body)}</div>
+            <div class="gn-body">${renderMarkdown(a.body, {})}</div>
           </details>`).join('');
       } catch (e) {
         scroll.innerHTML = `<div class="gym-empty">${escHtml(e.message)}</div>`;
@@ -3890,13 +3899,13 @@
         .replace(/</g, '&lt;');
     }
 
-    function renderMarkdown(text) {
+    function renderMarkdown(text, options = { breaks: true }) {
       try {
         if (typeof marked !== 'undefined' && marked.parse) {
-          return marked.parse(text, { breaks: true });
+          return marked.parse(text, options);
         }
       } catch {}
-      return `<pre style="white-space:pre-wrap;">${escHtml(text)}</pre>`;
+      return `<pre style="white-space:pre-wrap;font:inherit;">${escHtml(text)}</pre>`;
     }
 
     function addMessage(role, content, meta) {
