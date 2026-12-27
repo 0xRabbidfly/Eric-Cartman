@@ -756,6 +756,7 @@ Every skill in `.github/skills/` (28 total). ⭐ marks the ones with a deep-dive
 | `obsidian-vault-lint` | Weekly vault structural maintenance — broken links, MOC coverage, section sorting, tag/folder taxonomy |
 | `obsidian-vault-lint-cowork` | Cowork-native fork of `obsidian-vault-lint` |
 | `obsidian-vault-report` | Generate synthesis reports and strategy docs from the vault corpus |
+| `morning-sheet` | Good-morning desktop popup — emails, to-dos, podcasts, reading; weekly brain on Sundays |
 | `obsidian-weekly-brain` | Weekly digest — trends, thesis health, blindspots, cross-domain bridges |
 | ⭐ `podcast-to-obsidian` | Podcast → local transcription → structured Obsidian note |
 
@@ -796,6 +797,7 @@ Every skill in `.github/skills/` (28 total). ⭐ marks the ones with a deep-dive
     ├── obsidian-thesis-tracker/ # 🎯 Thesis tracking and draft reports
     ├── obsidian-vault-digest/  # 🔍 Vault topic synthesis
     ├── obsidian-vault-linker/  # 🔗 Missing links, MOC gaps, and graph health
+    ├── morning-sheet/          # 🗓️ Good-morning desktop popup
     ├── obsidian-vault-lint/    # 🧹 Weekly vault structural maintenance
     ├── obsidian-vault-lint-cowork/ # 🧹 Cowork-native lint fork
     ├── obsidian-vault-report/  # 📄 Corpus synthesis reports
