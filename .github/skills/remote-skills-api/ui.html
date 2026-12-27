@@ -1038,6 +1038,42 @@
     @keyframes gymFlashOnce { 0%, 60% { opacity: .9; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .gym-flash { animation: gymFlashOnce 4s ease-out 1; } }
 
+    /* A one-off dialog a day in the plan can carry (see gymSurprise). */
+    .gym-surprise {
+      position: fixed; inset: 0; z-index: 210; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: #000000b3; animation: gsIn .25s ease-out;
+    }
+    .gs-card {
+      width: 100%; max-width: 360px; overflow: hidden; border-radius: 22px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border); box-shadow: 0 20px 60px #0009;
+      animation: gsPop .45s cubic-bezier(.2, 1.5, .4, 1);
+    }
+    .gs-card svg { display: block; width: 100%; height: auto; }
+    .gs-text { padding: 18px 20px 4px; font-size: 21px; font-weight: 800; line-height: 1.3; color: var(--text); text-wrap: balance; }
+    .gs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 20px 20px; }
+    .gs-btns button {
+      min-height: 54px; border: 0; border-radius: 14px; background: #e84a7f; color: #fff;
+      font: inherit; font-size: 19px; font-weight: 800; cursor: pointer;
+    }
+    .gs-btns button:active { transform: scale(.96); }
+    .gs-hippo { animation: gsRise 1s ease-out both, gsBob 3.6s ease-in-out 1s infinite; }
+    .gs-brow { transform-box: fill-box; transform-origin: center; animation: gsBrow 2.6s ease-in-out 1s infinite; }
+    .gs-ear { transform-box: fill-box; transform-origin: 50% 100%; animation: gsEar 2.6s ease-in-out 1s infinite; }
+    .gs-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: gsBlink 5.2s linear 1s infinite; }
+    .gs-wave { animation: gsWave 4s linear infinite; }
+    .gs-wave.back { animation-duration: 6.5s; animation-direction: reverse; }
+    @keyframes gsIn { from { opacity: 0; } }
+    @keyframes gsPop { from { transform: scale(.8); opacity: 0; } }
+    @keyframes gsRise { from { transform: translateY(95px); } to { transform: translateY(0); } }
+    @keyframes gsBob { 50% { transform: translateY(5px); } }
+    @keyframes gsBrow { 0%, 10%, 26%, 42%, 100% { transform: translateY(0); } 18%, 34% { transform: translateY(-15px); } }
+    @keyframes gsEar { 0%, 50%, 62%, 100% { transform: rotate(0); } 56% { transform: rotate(-16deg); } }
+    @keyframes gsBlink { 0%, 90%, 97%, 100% { transform: scaleY(0); } 93%, 94% { transform: scaleY(1); } }
+    @keyframes gsWave { to { transform: translateX(-80px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .gym-surprise, .gs-card, .gs-hippo, .gs-ear, .gs-wave { animation: none; }
+    }
+
     /* ── Big view: one exercise at a time, large, high contrast ── */
     .gym-bigtoggle {
       flex-shrink: 0; padding: 6px 10px !important; border-radius: 8px; border: 1px solid var(--border) !important;
@@ -1993,7 +2029,70 @@
         </div>
         ${banner}
         ${days}`;
+      gymSurprise();
     }
+
+    // ── Surprise ──
+    // A day in the plan may carry `surprise: { text, buttons, from }`. The
+    // dialog shows over the week while that day is the next one and not yet
+    // started, from the given date on, at most once a day. The words live in
+    // the athlete's plan, never here.
+    function gymSurprise() {
+      const w = gym.weekData;
+      const d = w && w.days.find(x => x.surprise && x.upNext && x.logStatus === 'not_started');
+      if (!d || w.profileId !== gym.profileId || gym.view !== 'week' || document.querySelector('.gym-surprise')) return;
+      const { text, buttons = ['Yes'], from } = d.surprise;
+      const today = gymLocalDate();
+      const key = `gym_surprise_${w.profileId}_${w.week}_${d.day}`;
+      let seen = null;
+      try { seen = localStorage.getItem(key); } catch { /* shows again next time */ }
+      if ((from && today < from) || seen === today) return;
+      const el = document.createElement('div');
+      el.className = 'gym-surprise';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', text);
+      el.innerHTML = `<div class="gs-card">${GYM_HIPPO}
+        <div class="gs-text">${escHtml(text)}</div>
+        <div class="gs-btns">${buttons.map(b => `<button type="button">${escHtml(b)}</button>`).join('')}</div></div>`;
+      el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        try { localStorage.setItem(key, today); } catch { /* shows again next time */ }
+        el.remove();
+        openGymSession(w.week, d.day);
+      }));
+      document.getElementById('viewGym').appendChild(el);
+    }
+    // A phone that kept the week open overnight.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && gym.showing === 'week') gymSurprise();
+    });
+
+    // A hippo in the water up to its nostrils, eyebrows going.
+    const GYM_HIPPO = `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <defs><linearGradient id="gsSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#ffe3c2"/></linearGradient></defs>
+      <rect width="320" height="200" fill="url(#gsSky)"/>
+      <circle cx="262" cy="44" r="20" fill="#fff3d6"/>
+      <path class="gs-wave back" fill="#5bb8c9" d="M-80 146q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V212H-80z"/>
+      <g class="gs-hippo">
+        <g class="gs-ear"><ellipse cx="103" cy="68" rx="13" ry="16" fill="#8d7f9c"/><ellipse cx="104" cy="70" rx="7" ry="9" fill="#e7a3b4"/></g>
+        <g class="gs-ear"><ellipse cx="217" cy="68" rx="13" ry="16" fill="#8d7f9c"/><ellipse cx="216" cy="70" rx="7" ry="9" fill="#e7a3b4"/></g>
+        <ellipse cx="160" cy="124" rx="70" ry="60" fill="#9d8fac"/>
+        <circle cx="127" cy="88" r="22" fill="#9d8fac"/><circle cx="193" cy="88" r="22" fill="#9d8fac"/>
+        <ellipse cx="160" cy="168" rx="92" ry="44" fill="#ab9dba"/>
+        <ellipse cx="126" cy="134" rx="17" ry="13" fill="#ab9dba"/><ellipse cx="194" cy="134" rx="17" ry="13" fill="#ab9dba"/>
+        <ellipse cx="126" cy="134" rx="7" ry="5" fill="#5d4f6b"/><ellipse cx="194" cy="134" rx="7" ry="5" fill="#5d4f6b"/>
+        <circle cx="127" cy="90" r="14" fill="#fff"/><circle cx="193" cy="90" r="14" fill="#fff"/>
+        <circle cx="130" cy="92" r="7.5" fill="#2b2233"/><circle cx="190" cy="92" r="7.5" fill="#2b2233"/>
+        <circle cx="133" cy="89" r="2.5" fill="#fff"/><circle cx="193" cy="89" r="2.5" fill="#fff"/>
+        <circle class="gs-lid" cx="127" cy="90" r="14.5" fill="#8d7f9c"/><circle class="gs-lid" cx="193" cy="90" r="14.5" fill="#8d7f9c"/>
+        <path class="gs-brow" d="M109 71q17-13 34-3" fill="none" stroke="#3d3048" stroke-width="7" stroke-linecap="round"/>
+        <path class="gs-brow" d="M177 68q17-10 34 3" fill="none" stroke="#3d3048" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="92" cy="146" rx="13" ry="6" fill="#f08fa9" opacity=".55"/><ellipse cx="228" cy="146" rx="13" ry="6" fill="#f08fa9" opacity=".55"/>
+      </g>
+      <path class="gs-wave" fill="#2f95ad" d="M-80 158q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V212H-80z"/>
+      <path class="gs-wave" fill="none" stroke="#d6f3f7" stroke-width="3" opacity=".7" d="M-80 158q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0"/>
+    </svg>`;
 
     function setGymView(view) {
       gym.view = view;
@@ -3749,6 +3848,7 @@
       if (tab === 'library' && !libData.loaded) loadLibrary();
       if (tab === 'settings') refreshSettings();
       if (tab === 'gym' && !gym.loaded) loadGymProfiles();
+      else if (tab === 'gym') gymSurprise();
       if (tab === 'chat') {
         const area = document.getElementById('chatArea');
         area.scrollTop = area.scrollHeight;
