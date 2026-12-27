@@ -347,12 +347,12 @@ confidence: high
 
 ## Recommendations Applied
 <List P0/P1 fixes that were applied to the SKILL.md>
-'@ | python .github/skills/obsidian/scripts/obsidian.py create --path "Agent Memories/reflection-<skill-name>-<date>.md"
+'@ | python .github/skills/obsidian/scripts/obsidian.py create --path "Research/Reports/Skill Reflections/reflection-<skill-name>-<date>.md"
 ```
 
 Search first to avoid duplicates:
 ```powershell
-python .github/skills/obsidian/scripts/obsidian.py search "<skill-name> <friction-keyword>" --path "Agent Memories" --format json
+python .github/skills/obsidian/scripts/obsidian.py search "<skill-name> <friction-keyword>" --path "Research/Reports/Skill Reflections" --format json
 ```
 
 ### 8. Optional Caller Follow-Up: Self-Healing (Inline Mode)

@@ -13,6 +13,7 @@ Usage:
 
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -284,6 +285,33 @@ def ensure_app_running(*, launch: Optional[bool] = None) -> str:
 # ---------------------------------------------------------------------------
 
 
+REFLECTIONS_FOLDER = "Research/Reports/Skill Reflections"
+
+
+def misplaced_note(path: str) -> Optional[str]:
+    """Return where a note belongs if `path` breaks the vault layout, else None.
+
+    Keep in step with "Where Notes Go" in the obsidian skill's SKILL.md.
+    """
+    rel = path.replace("\\", "/").strip("/")
+    name = rel.rsplit("/", 1)[-1]
+    stem = name[:-3] if name.lower().endswith(".md") else name
+    low = rel.lower()
+    m = re.match(r"gmail-daily-briefing-(\d{4})-(\d{2})-\d{2}", stem)
+    if m:
+        want = f"Research/Dailies/{m[1]}/{m[2]}"
+        return None if rel == f"{want}/{name}" else f"{want}/{name}"
+    if low.startswith("agent memories/") or (
+        stem.startswith("reflection-") and not rel.startswith(REFLECTIONS_FOLDER + "/")
+    ):
+        return f"{REFLECTIONS_FOLDER}/{name}"
+    if low.startswith("research/library/") and not re.match(
+        r"Research/Library/\d{2} [^/]+/[^/]+$", rel
+    ):
+        return f"Research/Library/<NN bucket>/{name}"
+    return None
+
+
 @dataclass
 class CLIResult:
     """Raw result from an Obsidian CLI call."""
@@ -482,6 +510,9 @@ class Obsidian:
         Falls back to the CLI for name/template-based creation or when the
         vault folder can't be resolved.
         """
+        better = misplaced_note(path) if path else None
+        if better:
+            return CLIResult(stderr=f"Wrong folder: {path}. Save it at: {better}", returncode=1)
         if path and template is None:
             target = self._disk_path(path=path)
             if target is not None:
@@ -566,6 +597,9 @@ class Obsidian:
         With ``make_dirs=True`` (default) we seed the destination folder first
         (see :meth:`ensure_folder`) and retry the move once.
         """
+        better = misplaced_note(to) if to else None
+        if better:
+            return CLIResult(stderr=f"Wrong folder: {to}. Save it at: {better}", returncode=1)
         r = self.run("move", file=file, path=path, to=to)
         if make_dirs and to and self._is_missing_dir_error(r):
             parent = to.replace("\\", "/").rsplit("/", 1)

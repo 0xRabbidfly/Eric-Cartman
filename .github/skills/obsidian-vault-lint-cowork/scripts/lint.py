@@ -311,6 +311,9 @@ def _print_inventory(inv):
     broken_noise = inv.broken_links_unscoped_count - len(inv.broken_links)
     print(f"  Orphans:              {inv.orphan_count}" + (f"  (filtered {orphan_noise} out-of-scope as noise)" if orphan_noise else ""))
     print(f"  Library notes:        {inv.library_note_count}")
+    print(f"  Misplaced notes:      {len(inv.misplaced)}")
+    for path, want in inv.misplaced:
+        print(f"  ⚠ {path} -> {want}")
     print(f"  Missing from MOC:     {len(inv.missing_from_moc)}")
     print(f"  Broken links:         {len(inv.broken_links)} in {len({b['file'] for b in inv.broken_links})} files" + (f"  (filtered {broken_noise} out-of-scope as noise)" if broken_noise else ""))
     print(f"  Dead-ends (Research): {inv.deadend_count}")
@@ -363,6 +366,7 @@ def _build_report(run_date, inv, fix_result, moc_result, conn_proposals, rec_res
         lines += [
             f"- Orphans: {inv.orphan_count}{orphan_suffix}",
             f"- Library notes: {inv.library_note_count}",
+            f"- Misplaced notes: {len(inv.misplaced)}",
             f"- Missing from Master MOC: {len(inv.missing_from_moc)}",
             f"- Broken links: {len(inv.broken_links)} across {len({b['file'] for b in inv.broken_links})} files{broken_suffix}",
             f"- Dead-ends in Research: {inv.deadend_count}",
@@ -371,6 +375,10 @@ def _build_report(run_date, inv, fix_result, moc_result, conn_proposals, rec_res
         ]
     if fix_result:
         lines.append(f"- MOC count drift: {fix_result.moc_counts_corrected} corrected")
+
+    if inv and inv.misplaced:
+        lines += ["", "## Misplaced Notes (Move These)"]
+        lines += [f"- `{path}` → `{want}`" for path, want in inv.misplaced]
 
     lines += ["", "## Autonomous Changes"]
     all_changes = []

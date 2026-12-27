@@ -382,7 +382,10 @@ def load_vault(weeks: int = 4) -> dict:
     cutoff_8w = datetime.now() - timedelta(weeks=8)
 
     library = read_md_files(LIBRARY_DIR)
-    dailies = read_md_files(DAILIES_DIR)
+    # Email briefings share the month folders; they hold private mail and must
+    # never reach the prompts sent to the model API.
+    dailies = [n for n in read_md_files(DAILIES_DIR)
+               if not n["name"].startswith("gmail-daily-briefing")]
     podcasts = read_md_files(PODCASTS_DIR, skip_dirs={"transcripts"})
     connections = load_json_safe(CONNECTIONS_FILE)
     theses = load_json_safe(THESES_FILE)

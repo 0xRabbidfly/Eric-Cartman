@@ -47,8 +47,36 @@ _WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|(?:[^\[\]]|\[[^\[\]]*\])*)?\]\]")
 _SECTION_RE = re.compile(r"^(#+)\s+(.+)$")
 
 
+REFLECTIONS_FOLDER = "Research/Reports/Skill Reflections"
+
+
+def misplaced_note(path: str):
+    """Return where a note belongs if `path` breaks the vault layout, else None.
+
+    Keep in step with "Where Notes Go" in the obsidian skill's SKILL.md, and with obsidian/scripts/obsidian.py.
+    """
+    rel = path.replace("\\", "/").strip("/")
+    name = rel.rsplit("/", 1)[-1]
+    stem = name[:-3] if name.lower().endswith(".md") else name
+    low = rel.lower()
+    m = re.match(r"gmail-daily-briefing-(\d{4})-(\d{2})-\d{2}", stem)
+    if m:
+        want = f"Research/Dailies/{m[1]}/{m[2]}"
+        return None if rel == f"{want}/{name}" else f"{want}/{name}"
+    if low.startswith("agent memories/") or (
+        stem.startswith("reflection-") and not rel.startswith(REFLECTIONS_FOLDER + "/")
+    ):
+        return f"{REFLECTIONS_FOLDER}/{name}"
+    if low.startswith("research/library/") and not re.match(
+        r"Research/Library/\d{2} [^/]+/[^/]+$", rel
+    ):
+        return f"Research/Library/<NN bucket>/{name}"
+    return None
+
+
 @dataclass
 class InventoryResult:
+    misplaced: list = field(default_factory=list)
     orphans: list = field(default_factory=list)
     broken_links: list = field(default_factory=list)
     deadend_research: list = field(default_factory=list)
@@ -122,6 +150,11 @@ def collect_inventory(stale_days: int = 7, verbose: bool = False) -> InventoryRe
     if verbose:
         print(f"[inventory] Orphans (scoped): {result.orphan_count} / {result.orphans_unscoped_count} unscoped")
         print("[inventory] Collecting library notes...")
+
+    result.misplaced = [
+        (n, want) for n in ob.files(ext="md").lines()
+        if not n.rsplit("/", 1)[-1].startswith(".") and (want := misplaced_note(n))
+    ]
 
     library_notes = ob.files(folder=LIBRARY_FOLDER, ext="md").lines()
     content_notes = [

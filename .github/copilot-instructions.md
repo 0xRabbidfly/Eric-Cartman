@@ -90,7 +90,7 @@ These behaviors fire **automatically** during any session. No user prompt needed
 
 ### Agent Memory (via obsidian skill)
 After completing any significant action, evaluate: *"Would I want to know this next time?"*
-If yes, save to `Agent Memories/` in the Obsidian vault using the obsidian skill's
+If yes, save to `Research/Reports/Skill Reflections/` in the Obsidian vault using the obsidian skill's
 Agent Memory pattern. Deduplicate before writing. See `obsidian/SKILL.md § Agent Memory`.
 
 **Triggers**: non-obvious workaround, project convention learned, user preference observed,
@@ -110,7 +110,7 @@ Do NOT defer to end of session. Fix skills while they're breaking.
 The library includes skills that improve its own context:
 - `skill-reflection` — After-action review any skill can invoke **mid-run or post-run**; triggers Agent Memory capture
 - `repo-state-sync` — Keep onboarding context fresh
-- `obsidian` (Agent Memory) — Long-term memory store; agents save insights autonomously to `Agent Memories/` in the vault
+- `obsidian` (Agent Memory) — Long-term memory store; agents save insights autonomously to `Research/Reports/Skill Reflections/` in the vault
 
 
 ## Communication Style

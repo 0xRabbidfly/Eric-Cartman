@@ -503,7 +503,7 @@ Thin, composable wrapper around the Obsidian CLI (v1.12+) that other skills impo
 **Composable Patterns:**
 | Pattern | Purpose |
 |---------|---------|
-| Agent Memory | Agents autonomously save insights to `Agent Memories/` for cross-session recall |
+| Agent Memory | Agents autonomously save insights to `Research/Reports/Skill Reflections/` for cross-session recall |
 | Research Reports | Skills producing deep-thought output save structured reports to `Research/Reports/` with `[[wikilinks]]` to all source notes |
 | Friction Self-Healing | When a skill breaks mid-run, triggers `skill-reflection` immediately and applies fixes |
 

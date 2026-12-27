@@ -347,7 +347,7 @@ This entire block is hidden in reading view.
 ### Purpose
 
 Agents have long-term memory. When an agent discovers something worth persisting
-beyond the current session, it writes to the `Agent Memories/` folder in the
+beyond the current session, it writes to the `Research/Reports/Skill Reflections/` folder in the
 Obsidian vault — **autonomously, without being asked**.
 
 This is the agent equivalent of "writing it down so you don't forget."
@@ -370,9 +370,23 @@ After completing any significant action, the agent evaluates:
 
 **Threshold**: If the agent thinks "I'd want to know this next time," save it.
 
+### Where Notes Go
+
+`obsidian.py` refuses to create or move a note that breaks these rules, and the
+weekly vault lint reports any that arrive another way:
+
+| Note | Only location |
+|------|---------------|
+| Agent memories, lessons, `reflection-*` notes | `Research/Reports/Skill Reflections/` |
+| Linked research (summary of a URL) | `Research/Library/<NN bucket>/` |
+| `gmail-daily-briefing-YYYY-MM-DD` | `Research/Dailies/YYYY/MM/` |
+
+Never recreate a top-level agent memory folder. A debug note about a research
+run is a reflection, not linked research.
+
 ### Memory Note Format
 
-All memories go to `Agent Memories/` with this structure:
+All memories go to `Research/Reports/Skill Reflections/` with this structure:
 
 ```markdown
 ---
@@ -417,7 +431,7 @@ Add the registry to Docker daemon.json insecure-registries list for a permanent 
 ## Evidence
 `Error: x509: certificate signed by unknown authority`
 Workaround: `docker push --insecure myregistry.azurecr.io/app:latest`
-'@ | python .github/skills/obsidian/scripts/obsidian.py create --path "Agent Memories/zscaler-blocks-acr-push.md"
+'@ | python .github/skills/obsidian/scripts/obsidian.py create --path "Research/Reports/Skill Reflections/zscaler-blocks-acr-push.md"
 ```
 
 ### Deduplication
@@ -425,7 +439,7 @@ Workaround: `docker push --insecure myregistry.azurecr.io/app:latest`
 Before creating a memory, search for existing ones on the same topic:
 
 ```powershell
-python .github/skills/obsidian/scripts/obsidian.py search --query "<keyword>" --path "Agent Memories" --format json
+python .github/skills/obsidian/scripts/obsidian.py search --query "<keyword>" --path "Research/Reports/Skill Reflections" --format json
 ```
 
 If a matching memory exists:
@@ -439,7 +453,7 @@ At session start or when facing a tricky problem, agents should search memories:
 
 ```powershell
 # Recall relevant memories before tackling a problem
-python .github/skills/obsidian/scripts/obsidian.py search --query "<problem keywords>" --path "Agent Memories" --format json
+python .github/skills/obsidian/scripts/obsidian.py search --query "<problem keywords>" --path "Research/Reports/Skill Reflections" --format json
 ```
 
 ---
