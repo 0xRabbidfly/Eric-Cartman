@@ -1019,9 +1019,18 @@
           "note_path": "Podcasts/Limitless/2026-12-24 - The 10 Biggest AI Moments of 2026, Ranked.md",
           "processed_at": "2026-12-25T07:10:26.354370+00:00",
           "status": "completed"
+        },
+        "e332269c-39ee-4b81-a3d7-a35a2303c06f": {
+          "title": "OpenAI's AI Agents Held a Virtual Wedding and Made a 'Daughter'",
+          "published": "2026-12-28",
+          "audio_url": "https://media.transistor.fm/d5bf7286/459d57d2.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-28 - OpenAI's AI Agents Held a Virtual Wedding and Made a 'Daughter'.md",
+          "note_path": "Podcasts/Limitless/2026-12-28 - OpenAI's AI Agents Held a Virtual Wedding and Made a 'Daughter'.md",
+          "processed_at": "2026-12-29T07:09:53.013414+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-24"
+      "latest_published": "2026-12-28"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1639,9 +1648,18 @@
           "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-17 - 2027 Predictions AI Cracks Physics, Quantum Computing Is Cooked, and Bitcoin Hits $200K  EP 323.md",
           "processed_at": "2026-12-19T07:25:45.834400+00:00",
           "status": "completed"
+        },
+        "221625aa-f7e9-11f1-b6a8-ef91c7655e98": {
+          "title": "Holiday Special: Answering the Hardest Questions We've Ever Asked | EP #324",
+          "published": "2026-12-28",
+          "audio_url": "https://traffic.megaphone.fm/DVVTS6696386490.mp3",
+          "transcript_path": "Podcasts/Moonshots with Peter Diamandis/transcripts/2026-12-28 - Holiday Special Answering the Hardest Questions We've Ever Asked  EP 324.md",
+          "note_path": "Podcasts/Moonshots with Peter Diamandis/2026-12-28 - Holiday Special Answering the Hardest Questions We've Ever Asked  EP 324.md",
+          "processed_at": "2026-12-29T07:35:09.587900+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-17"
+      "latest_published": "2026-12-28"
     },
     "dwarkesh-podcast": {
       "name": "Dwarkesh Podcast",
