@@ -1028,9 +1028,18 @@
           "note_path": "Podcasts/Limitless/2026-12-28 - OpenAI's AI Agents Held a Virtual Wedding and Made a 'Daughter'.md",
           "processed_at": "2026-12-29T07:09:53.013414+00:00",
           "status": "completed"
+        },
+        "95b26d93-d777-452f-905a-394bfb8f9042": {
+          "title": "How AI Is Exposing Problems in Published Science",
+          "published": "2026-12-29",
+          "audio_url": "https://media.transistor.fm/c0ca7b9c/18a111d5.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-29 - How AI Is Exposing Problems in Published Science.md",
+          "note_path": "Podcasts/Limitless/2026-12-29 - How AI Is Exposing Problems in Published Science.md",
+          "processed_at": "2026-12-30T07:36:49.814068+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-28"
+      "latest_published": "2026-12-29"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -2418,9 +2427,18 @@
           "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-12-15 - Make Your Brain Young Again & Reverse Alzheimer’s  Lifespan with Dr. David Sinclair - S2, Ep. 15.md",
           "processed_at": "2026-12-17T07:18:28.673766+00:00",
           "status": "completed"
+        },
+        "2238b8e8-02cc-11f2-9684-d30bd6d3e91d": {
+          "title": "You’ll Never Eat the Same Again | Lifespan with Dr. David Sinclair - S2, Ep. 16",
+          "published": "2026-12-28",
+          "audio_url": "https://traffic.megaphone.fm/NUOAC6749968851.mp3",
+          "transcript_path": "Podcasts/Lifespan with Dr. David Sinclair/transcripts/2026-12-28 - You’ll Never Eat the Same Again  Lifespan with Dr. David Sinclair - S2, Ep. 16.md",
+          "note_path": "Podcasts/Lifespan with Dr. David Sinclair/2026-12-28 - You’ll Never Eat the Same Again  Lifespan with Dr. David Sinclair - S2, Ep. 16.md",
+          "processed_at": "2026-12-30T07:31:41.243500+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-15"
+      "latest_published": "2026-12-28"
     }
   }
 }
