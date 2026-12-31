@@ -1037,9 +1037,18 @@
           "note_path": "Podcasts/Limitless/2026-12-29 - How AI Is Exposing Problems in Published Science.md",
           "processed_at": "2026-12-30T07:36:49.814068+00:00",
           "status": "completed"
+        },
+        "ab01aa6e-f272-42fd-a83a-b69350841080": {
+          "title": "The Anonymous Proof That Could Unify All of Math",
+          "published": "2026-12-30",
+          "audio_url": "https://media.transistor.fm/eb1ea1fa/03b2cabf.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-30 - The Anonymous Proof That Could Unify All of Math.md",
+          "note_path": "Podcasts/Limitless/2026-12-30 - The Anonymous Proof That Could Unify All of Math.md",
+          "processed_at": "2026-12-31T07:09:39.633832+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-29"
+      "latest_published": "2026-12-30"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
@@ -1892,9 +1901,18 @@
           "note_path": "Podcasts/The Pragmatic Engineer/2026-12-16 - Building AI agents with Angie Jones.md",
           "processed_at": "2026-12-18T07:20:36.253465+00:00",
           "status": "completed"
+        },
+        "substack:post:230637830": {
+          "title": "Creating your own luck in the tech industry with swyx",
+          "published": "2026-12-30",
+          "audio_url": "https://api.substack.com/feed/podcast/230637830/dc1d21070c6ef94eaea5a1fb30a2ace5.mp3",
+          "transcript_path": "Podcasts/The Pragmatic Engineer/transcripts/2026-12-30 - Creating your own luck in the tech industry with swyx.md",
+          "note_path": "Podcasts/The Pragmatic Engineer/2026-12-30 - Creating your own luck in the tech industry with swyx.md",
+          "processed_at": "2026-12-31T07:36:46.176275+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-16"
+      "latest_published": "2026-12-30"
     },
     "naval": {
       "name": "Naval",
