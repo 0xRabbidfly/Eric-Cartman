@@ -327,3 +327,129 @@ def test_a_maximised_window_is_not_full_screen(monkeypatch):
     assert not app.fullscreen()
     style[0] = 0
     assert app.fullscreen()
+
+
+# -- flipping back ----------------------------------------------------------
+
+def targets(html):
+    return {m[3]: (m[1], m[2]) for m in re.finditer(r'data-go="(\w+)" data-to="([\d-]+)" data-way="(\w+)"', html)}
+
+
+@pytest.fixture
+def flip(vault, view, monkeypatch):
+    """Today's sheet is up; there are notes for Mar 1 and 2 and a weekly report for Mar 3."""
+    monkeypatch.setattr(condense, "ask_claude", lambda _: pytest.fail("Claude was asked"))
+    write_email(vault, "# B\n\n## Action Items\n- **Kite permit**: Post the form.\n", dt.date(2030, 3, 2))
+    collect.daily_path(vault, dt.date(2030, 3, 1)).write_text("# Research\n", encoding="utf-8")
+    write_email(vault, day=dt.date(2030, 3, 5))  # tomorrow's: must not be offered
+    collect.weekly_path(vault, dt.date(2030, 3, 3)).write_text(WEEKLY, encoding="utf-8")
+
+    class Window:
+        closed, js = False, ""
+
+        def evaluate_js(self, js):
+            self.js = js
+
+        def destroy(self):
+            self.closed = True
+    view.window = Window()
+    view.dates = (None, {})
+    view.html = view.build()
+    return view
+
+
+def test_arrows_step_through_days_and_back(flip):
+    api = app.Api(flip)
+    assert targets(flip.html) == {"prev": ("day", "2030-03-02"), "other": ("week", "2030-03-03")}
+    assert api.go("day", "2030-03-02") is None
+    assert "Kite permit" in flip.html and 'data-date="2030-03-02"' in flip.html
+    assert targets(flip.html) == {"prev": ("day", "2030-03-01"), "next": ("day", D)}
+    api.go("day", "2030-03-01")
+    assert "No email briefing for this day." in flip.html
+    assert "prev" not in targets(flip.html)
+    api.go("day", D)
+    assert 'class="tear"' in flip.html and "Paint the shed" in flip.html
+
+
+def test_earlier_sheets_are_read_only_and_change_nothing(flip):
+    before = app.load_state()
+    app.Api(flip).go("day", "2030-03-02")
+    for no in ("checkbox", 'class="tear"', "Undo", "Good morning", "Paint the shed", "today."):
+        assert no not in flip.html
+    assert "Back to today" in flip.html
+    assert app.load_state() == before and not app.sheet_path("day", "2030-03-02").exists()
+    app.Api(flip).go()
+    assert 'class="tear"' in flip.html and not flip.window.closed
+
+
+def test_weekly_sheets_can_be_reached_on_a_weekday(flip):
+    app.Api(flip).go("week", "2030-03-03")
+    assert "Kettles are the new clocks." in flip.html and "As they stand today" not in flip.html  # no predictions file
+    assert "This report didn’t count links by thesis." in flip.html
+    assert targets(flip.html) == {"other": ("day", "2030-03-02")}
+
+
+def test_a_sheet_that_cannot_be_read_leaves_the_old_one_up(flip):
+    html = flip.html
+    assert "error" in app.Api(flip).go("week", "2030-02-03")
+    flip.refresh()
+    assert flip.html == html and not flip.window.closed
+    assert "error" in app.Api(flip).go("day", "../../x")
+
+
+def test_new_morning_takes_over_while_looking_back(vault, flip):
+    app.Api(flip).go("day", "2030-03-02")
+    app.Preparer(vault, broken).run(at(7, day=5))
+    flip.now = lambda: at(7, day=5)
+    flip.refresh()
+    assert 'data-date="2030-03-05"' in flip.html and flip.at is None
+
+
+def test_sunday_can_show_the_day_and_still_come_back_to_the_week(vault, flip):
+    p = collect.weekly_path(vault, DAY)
+    p.write_text(WEEKLY, encoding="utf-8")
+    os.utime(p, (time.time() - 120,) * 2)
+    app.Preparer(vault, broken).run(at(9))
+    api = app.Api(flip)
+    flip.refresh()
+    assert flip.html.count("<article") == 2
+    api.go("day", D)
+    assert flip.html.count("<article") == 1 and 'class="tear"' in flip.html
+    api.dismiss("day", D)
+    api.torn()
+    assert 'data-kind="week"' in flip.html and 'class="tear"' in flip.html and not flip.window.closed
+
+
+def test_action_items_written_as_paragraphs(vault):
+    write_email(vault, """# B
+
+## 2. Action Items
+
+**Kite permit — last call**
+Post the form by Friday.
+
+It needs a stamp.
+
+**Ongoing since 2030-03-01 — Boiler is still cold.** No reply from the fitter.
+
+**Ongoing since 2030-02-20:** the coupon ends soon.
+
+---
+
+## 3. Articles
+**Not a task** — read this.
+""")
+    got = collect.collect_email(vault, DAY)
+    assert [(a["title"], a["text"], a["ongoing"]) for a in got["actions"]] == [
+        ("Kite permit — last call", "Post the form by Friday. It needs a stamp.", None),
+        ("Boiler is still cold", "No reply from the fitter.", "2030-03-01"),
+        ("", "the coupon ends soon.", "2030-02-20")]
+    assert not got["unread"]
+
+
+@pytest.mark.parametrize("body, unread", [("None today.", False), ("**No action needed.** All quiet.", False), ("", False),
+                                          ("Post the kite form by Friday.", True)])
+def test_unreadable_action_items_are_not_called_nothing(vault, body, unread):
+    write_email(vault, f"# B\n\n## Action Items\n\n{body}\n\n---\n\n## Articles\n")
+    got = collect.collect_email(vault, DAY)
+    assert got["actions"] == [] and got["unread"] is unread

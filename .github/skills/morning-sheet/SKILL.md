@@ -36,6 +36,7 @@ Settings live in `~/.eric-cartman/morning-sheet/config.json`, never in this repo
 - A report that didn't arrive is named on the sheet, with the date of the latest one.
 - Claude shortens the notes. Any line with a number, name or link that isn't in the note is refused, and the note's own words are used. The to-do list is never sent.
 - The weekly sheet always has three tabs: This week, Zeitgeist (the whole essay) and Predictions (every one, with its status). The last two are read from the vault when drawn and never sent to Claude.
+- The arrows show earlier days and weeks without tearing anything off. Earlier sheets are read only, use the sheet as it was shown or else the notes' own words, and never call Claude. The next morning's sheet still takes over.
 - Ticking a to-do edits the board only if the item is unchanged, after a backup to `todo-backups/`.
 
 ## Parts

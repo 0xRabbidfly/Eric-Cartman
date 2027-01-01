@@ -756,7 +756,7 @@ Every skill in `.github/skills/` (28 total). ⭐ marks the ones with a deep-dive
 | `obsidian-vault-lint` | Weekly vault structural maintenance — broken links, MOC coverage, section sorting, tag/folder taxonomy |
 | `obsidian-vault-lint-cowork` | Cowork-native fork of `obsidian-vault-lint` |
 | `obsidian-vault-report` | Generate synthesis reports and strategy docs from the vault corpus |
-| `morning-sheet` | Good-morning desktop popup — emails, to-dos, podcasts, reading; weekly brain on Sundays |
+| `morning-sheet` | Good-morning desktop popup — emails, to-dos, podcasts, reading; weekly brain on Sundays; flip back to earlier sheets |
 | `obsidian-weekly-brain` | Weekly digest — trends, thesis health, blindspots, cross-domain bridges |
 | ⭐ `podcast-to-obsidian` | Podcast → local transcription → structured Obsidian note |
 

@@ -31,6 +31,7 @@ Portable, reusable skills for AI coding assistants. Each skill lives in its own 
 
 | Skill | Purpose |
 |-------|---------|
+| `morning-sheet` | Good-morning desktop popup — emails, to-dos, podcasts, reading; weekly brain on Sundays; flip back to earlier sheets |
 | `obsidian` | Composable Obsidian vault operations via CLI — the sole interface for vault writes |
 | `obsidian-connection-detector` | Detect and classify relationships between vault notes |
 | `obsidian-daily-research` | Daily AI research pipeline → Obsidian vault |

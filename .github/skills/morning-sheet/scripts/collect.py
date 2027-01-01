@@ -106,6 +106,23 @@ def bullets(body: str) -> list[str]:
     return [b for b in out if b.strip()]
 
 
+def bold_paragraphs(body: str) -> list[str]:
+    """Items written as paragraphs that open with a bold title, each with the plain paragraphs under it."""
+    out: list[str] = []
+    for para in re.split(r"\n\s*\n", body):
+        para = para.strip()
+        if para.startswith("**"):
+            m = re.match(r"\*\*ongoing since (\d{4}-\d\d-\d\d)\s*[:.—-]*\s*", para, re.I)
+            if m:  # the date opens the title; put it where parse_email_item looks
+                rest = para[m.end():]
+                rest = rest[2:].strip() if rest.startswith("**") else "**" + rest
+                para = f"{rest} (*ongoing since {m[1]}*)"
+            out.append(para)
+        elif out and para and not re.fullmatch(r"[-*_ ]{3,}", para):
+            out[-1] += "\n" + para
+    return out
+
+
 def first_sentence(text: str, limit: int = 150) -> str:
     text = plain(text)
     m = re.match(r"(.+?[.!?…][\"”’')]?)\s+(?=[\"“‘'(@A-Z0-9])", text)
@@ -159,11 +176,12 @@ def collect_email(vault: Path, day: dt.date) -> dict:
     path = daily_path(vault, day, EMAIL)
     if not path.exists():
         return {"status": "missing", "latest": _latest(vault, EMAIL, day)}
-    text = read(path)
+    text = re.sub(r"^## \d+\. ", "## ", read(path), flags=re.M)  # some number their headings
 
     def items(name: str) -> list[dict]:
         seen, out = set(), []
-        for raw in bullets(section(text, name)):  # a day can hold two runs
+        body = section(text, name)  # a day can hold two runs
+        for raw in bullets(body) or bold_paragraphs(body):
             it = parse_email_item(raw)
             key = (it["title"] or it["text"]).lower()
             if key not in seen and not re.match(r"(none|no )\b", key):
@@ -171,9 +189,11 @@ def collect_email(vault: Path, day: dt.date) -> dict:
                 out.append(it)
         return out
 
+    actions, asked = items("Action Items"), plain(re.sub(r"^-{3,}$", "", section(text, "Action Items"), flags=re.M))
     return {"status": "ok", "url": note_url(vault, str(path.relative_to(vault))),
-            "written": written_at(path), "actions": items("Action Items"),
-            "replies": items("Emails Requiring a Response")}
+            "written": written_at(path), "actions": actions, "replies": items("Emails Requiring a Response"),
+            # there is text, but not in a shape read here: never call that "nothing"
+            "unread": bool(asked and not actions and not re.match(r"\W*(none|no|nothing)\b", asked, re.I))}
 
 
 def collect_research(vault: Path, day: dt.date) -> dict:
@@ -349,8 +369,8 @@ def week_tabs(vault: Path, day: dt.date) -> dict:
     to Claude. None means the source couldn't be read."""
     out: dict = {"essay": None, "predictions": None, "find": None}
     try:
-        stamp = tuple(p.stat().st_mtime_ns for p in (weekly_path(vault, day), vault / "Research" / "predictions.json")
-                      if p.exists())
+        reports = sorted((vault / "Research" / "Reports").glob("weekly-brain-*.md"))  # all: flipping weeks costs no walk
+        stamp = tuple(p.stat().st_mtime_ns for p in (*reports, vault / "Research" / "predictions.json") if p.exists())
         out["find"] = functools.partial(find_note, note_paths(vault, stamp))
     except OSError:
         pass  # links fall back to the name as written
@@ -378,6 +398,13 @@ def collect_day(vault: Path, day: dt.date, now: dt.datetime | None = None,
             "research": collect_research(vault, day),
             "podcasts": collect_podcasts(vault, start, now, manifest),
             "library": collect_library(vault, day)}
+
+
+def past_dates(vault: Path) -> dict[str, list[str]]:
+    """Every date with a daily or a weekly report, oldest first."""
+    find = lambda files, pat: sorted({m[1] for p in files if (m := re.fullmatch(pat, p.name))})  # noqa: E731
+    return {"day": find(dailies(vault).glob("*/*/*.md"), rf"(?:{EMAIL})?(\d{{4}}-\d\d-\d\d)\.md"),
+            "week": find((vault / "Research" / "Reports").glob("*.md"), r"weekly-brain-(\d{4}-\d\d-\d\d)\.md")}
 
 
 def main() -> None:

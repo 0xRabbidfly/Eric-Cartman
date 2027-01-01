@@ -373,6 +373,7 @@ class Api:
         if kind not in KINDS:
             return
         self._v.tearing = time.time()
+        self._v.at = None
         with changing_state() as s:
             s["dismissed"][kind] = str(dt.date.fromisoformat(date))
         log.info("torn off: %s-%s", kind, date)
@@ -380,6 +381,14 @@ class Api:
     def torn(self):
         self._v.tearing = 0
         self._v.refresh()
+
+    def go(self, kind=None, date=None):
+        """Look at an earlier sheet, or at today's again when called with nothing."""
+        try:
+            self._v.go((kind, str(dt.date.fromisoformat(date))) if kind in KINDS else None)
+        except Exception:  # noqa: BLE001
+            log.exception("could not show %s-%s", kind, date)
+            return {"error": "That sheet couldn't be read."}
 
     def fit(self, height):
         self._v.fit(float(height))
@@ -439,27 +448,84 @@ class View:
         self.day: dt.date | None = None
         self.html, self.window, self.hwnd = "", None, None
         self.tearing, self.height, self.placed, self.visible = 0.0, 0.0, None, False
+        self.at: tuple[str, str] | None = None      # the sheet being looked at, if not simply today's
+        self.old: dict[tuple[str, str], dict] = {}  # earlier sheets already read
+        self.dates: tuple = (None, {})
 
     def build(self) -> str:
         """The page for right now, or "" when there is nothing left to show."""
-        state = load_state()
-        self.day, kinds = on_screen(self.now(), ready_sheets(), state, self.day)
+        state, was = load_state(), self.day
+        self.day, kinds = on_screen(self.now(), ready_sheets(), state, was)
+        if self.day != was:
+            self.at = None  # a new morning
+        if not kinds:
+            return ""
+        show = kinds
+        if self.at:
+            kind, date = self.at
+            if date != self.day.isoformat() or kind not in kinds:
+                return self.past(kind, date, kinds)
+            show = [kind]
         out = []
-        for k in kinds:
+        for k in show:
             sheet = load_sheet(k, self.day)
             if not sheet:
                 continue
             if k == "week":
                 out.append(self.page.week(sheet["data"], "day" in kinds, collect.week_tabs(self.vault, self.day),
-                                          self.now().date()))
+                                          self.now().date(), nav=self.nav(k, str(self.day), kinds)))
                 continue
             try:
                 todos = todo.list_open(self.todo_path) if self.todo_path else None
             except (OSError, UnicodeDecodeError):
                 todos = None
             done = state["todo"]["done"] if state["todo"]["date"] == self.day.isoformat() else []
-            out.append(self.page.day(sheet["data"], set(state["hidden"]), todos, done))
+            out.append(self.page.day(sheet["data"], set(state["hidden"]), todos, done,
+                                     nav=self.nav(k, str(self.day), kinds)))
         return "".join(out)
+
+    def nav(self, kind: str, date: str, kinds: list[str]) -> dict:
+        """Where the arrows lead: the nearest sheets of this kind, and the other kind around that date."""
+        key = (self.day, tuple(kinds), self.at)
+        if self.dates[0] != key:
+            today = self.day.isoformat()
+            self.dates = (key, {k: sorted({d for d in ds if d <= today} | ({today} if k in kinds else set()))
+                                for k, ds in collect.past_dates(self.vault).items()})
+        mine, other = self.dates[1][kind], KINDS[kind == "day"]
+        return {"prev": max((d for d in mine if d < date), default=None),
+                "next": min((d for d in mine if d > date), default=None),
+                "other": max((d for d in self.dates[1][other] if d <= date), default=None)}
+
+    def past(self, kind: str, date: str, kinds: list[str]) -> str:
+        """An earlier sheet, to read only: as it was shown, or in the notes' own words. Never asks Claude."""
+        day, nav = dt.date.fromisoformat(date), self.nav(kind, date, kinds)
+        if (kind, date) not in self.old:
+            import condense
+            if saved := load_sheet(kind, date):
+                data = saved["data"]
+            elif kind == "day":
+                data = collect.collect_day(self.vault, day, dt.datetime.combine(day + dt.timedelta(days=1), MORNING))
+                data["view"] = condense.condense_day(data, lambda _: {})
+            else:
+                data = collect.collect_weekly(self.vault, day)
+                if not data:
+                    raise FileNotFoundError(f"no weekly report for {date}")
+                data["view"] = condense.condense_week(data, lambda _: {})
+            self.old[kind, date] = data
+        data = self.old[kind, date]
+        if kind == "week":
+            return self.page.week(data, False, collect.week_tabs(self.vault, day), self.now().date(), nav=nav, past=True)
+        return self.page.day(data, nav=nav, past=True)
+
+    def go(self, target: tuple[str, str] | None) -> None:
+        with self.lock:
+            was, self.at = self.at, target
+            try:
+                self.build()
+            except Exception:
+                self.at = was
+                raise
+        self.refresh()
 
     def accept(self) -> None:
         """The page already shows this change, so don't redraw it."""
@@ -481,13 +547,13 @@ class View:
     # placing ---------------------------------------------------------------
 
     def fit(self, height: float) -> None:
-        self.height = height
+        self.height = max(self.height, height) if self.at else height  # don't jump about while flipping
         self.place()
 
     def place(self) -> None:
         self.hwnd = self.hwnd or self.window.native.Handle.ToInt64()
         scale = (u32.GetDpiForWindow(self.hwnd) or 96) / 96
-        pos, spot = load_state()["pos"], None
+        pos, spot = load_state()["pos"] or (self.placed if self.visible else None), None
         w = round(WIDTH * scale)
         if pos:  # the top bar must still be on a screen that is plugged in
             spot = u32.MonitorFromPoint(wintypes.POINT(int(pos[0]) + w // 2, int(pos[1]) + 12), 0)
