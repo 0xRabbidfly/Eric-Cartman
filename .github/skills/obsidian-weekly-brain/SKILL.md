@@ -32,7 +32,7 @@ Blindspot or Bridge is picked.
 5. **Zeitgeist Snapshot** — A 350-600 word essay on the fortnight's biggest idea, rotating subject, with links
 6. **Prediction Extraction** — Checkable, dated forecasts from sources and from the digest's own
    essay; due ones are judged against the vault, then the web (cited); a "who's been right" scorecard.
-   Accounts in `TRACKED_FORECASTERS` (top of `brain.py`) have their
+   Accounts under `tracked_forecasters` in `~/.eric-cartman/weekly-brain/config.json` (never in this repo) have their
    posts since the last run pulled straight from X (one xAI search per 10 handles) and scored the
    same way; each gets its own "Tracked forecasters" line. Add a handle to that list to track it.
 7. **Account Discovery** — X handles worth following, from curated-note provenance

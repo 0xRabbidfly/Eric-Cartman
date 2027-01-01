@@ -66,7 +66,25 @@ PIPELINE_MD = Path(r"Z:\Projects\Eric-Cartman\.github\skills\obsidian-daily-rese
 # X accounts whose forecasts are always scored (handles without "@"). The
 # predict pass pulls their posts straight from X, because the daily pipeline
 # only scans lab accounts and so never brings these into the vault.
-TRACKED_FORECASTERS: list[str] = []
+# The list is personal, so it lives outside this public repo.
+BRAIN_CONFIG = Path.home() / ".eric-cartman" / "weekly-brain" / "config.json"
+
+
+def load_forecasters(path: Path = BRAIN_CONFIG) -> list[str]:
+    """Handles under "tracked_forecasters" in the config file; none if there is no file."""
+    try:
+        handles = json.loads(path.read_text(encoding="utf-8-sig")).get("tracked_forecasters", [])
+        if not isinstance(handles, list) or not all(isinstance(h, str) for h in handles):
+            raise ValueError("tracked_forecasters must be a list of handles")
+        return handles
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError, AttributeError) as e:
+        print(f"WARNING: no forecasters tracked, could not read {path}: {e}", file=sys.stderr)
+        return []
+
+
+TRACKED_FORECASTERS = load_forecasters()
 # Pinned to the daily pipeline's search model (pipeline.md, xai_model): post
 # search doesn't need the newer model, which costs ~8x more per call.
 FORECASTER_X_MODEL = "grok-4.3"

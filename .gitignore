@@ -130,3 +130,6 @@ scratch/
 
 # Agent workflow scratch: plans, review packages and reports. Never committed.
 .superpowers/
+
+# Scratch downloads and draft notes from research skills
+/_tmp_*
