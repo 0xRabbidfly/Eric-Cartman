@@ -216,37 +216,51 @@ _GIT_TIMEOUT = 120
 _STALE_LOCK_AGE_SECS = 60
 
 
-def _clear_stale_git_lock(vault_path: str, force: bool = False) -> None:
-    """Clear a `.git/index.lock` left behind by an interrupted git run.
+def _git_locks(vault_path: str) -> list:
+    """Lock files git can strand in `.git` when the mount refuses deletes."""
+    git_dir = Path(vault_path) / ".git"
+    candidates = [git_dir / "index.lock", git_dir / "HEAD.lock",
+                  git_dir / "objects" / "maintenance.lock"]
+    heads = git_dir / "refs" / "heads"
+    if heads.is_dir():
+        candidates.extend(sorted(heads.rglob("*.lock")))
+    return [p for p in candidates if p.exists()]
+
+
+def _clear_stale_git_lock(vault_path: str, force: bool = False, keep=()) -> None:
+    """Clear git lock files left behind by an interrupted or delete-blocked git run.
 
     Only a lock older than _STALE_LOCK_AGE_SECS is touched, so a genuinely
     concurrent git process (Obsidian Git, a terminal) is never stepped on -
-    unless `force`, used right after our own command was killed and the lock is
-    therefore known to be ours. If the lock cannot be deleted (Cowork mounts
-    refuse deletes until the user grants permission), moving it aside unblocks
-    git just as well.
+    unless `force`, used right after our own command and the lock is therefore
+    taken to be ours. Paths in `keep` are never touched. If a lock cannot be
+    deleted (Cowork mounts refuse deletes until the user grants permission),
+    moving it aside unblocks git just as well.
     """
-    lock = Path(vault_path) / ".git" / "index.lock"
-    try:
-        if not lock.exists():
-            return
-        age = time.time() - lock.stat().st_mtime
-        if not force and age < _STALE_LOCK_AGE_SECS:
-            print(f"[lint] .git/index.lock is {age:.0f}s old - another git process may be "
-                  f"running; leaving it alone", file=sys.stderr)
-            return
+    for lock in _git_locks(vault_path):
+        if lock in keep:
+            continue
         try:
-            lock.unlink()
-            print(f"[lint] Cleared stale .git/index.lock ({age:.0f}s old)")
-        except OSError as e:
-            quarantine = Path(vault_path) / "_to_delete"
-            quarantine.mkdir(exist_ok=True)
-            target = quarantine / f"git-index.lock.stale-{int(time.time())}"
-            lock.replace(target)
-            print(f"[lint] Could not delete .git/index.lock ({e}); moved it to "
-                  f"_to_delete/{target.name}")
-    except Exception as e:
-        print(f"[lint] Stale git lock check failed (non-fatal): {e}", file=sys.stderr)
+            name = lock.relative_to(vault_path).as_posix()
+            age = time.time() - lock.stat().st_mtime
+            if not force and age < _STALE_LOCK_AGE_SECS:
+                print(f"[lint] {name} is {age:.0f}s old - another git process may be "
+                      f"running; leaving it alone", file=sys.stderr)
+                continue
+            try:
+                lock.unlink()
+                print(f"[lint] Cleared leftover {name} ({age:.0f}s old)")
+            except FileNotFoundError:
+                continue
+            except OSError as e:
+                quarantine = Path(vault_path) / "_to_delete"
+                quarantine.mkdir(exist_ok=True)
+                target = quarantine / f"git-{lock.name}.stale-{time.time_ns()}"
+                lock.replace(target)
+                print(f"[lint] Could not delete {name} ({e}); moved it to "
+                      f"_to_delete/{target.name}")
+        except Exception as e:
+            print(f"[lint] Stale git lock check failed (non-fatal): {e}", file=sys.stderr)
 
 
 def _git_commit_vault(vault_path: str, run_date: str):
@@ -257,23 +271,34 @@ def _git_commit_vault(vault_path: str, run_date: str):
     if not (Path(vault_path) / ".git").exists():
         print(f"[lint] {vault_path} is not a git repo - skipping commit", file=sys.stderr)
         return
+
+    def run(*args):
+        # Auto-maintenance is off because it detaches into the background and
+        # strands objects/maintenance.lock on a mount that refuses deletes.
+        return subprocess.run([git, "-c", "maintenance.auto=false", "-c", "gc.auto=0", *args],
+                              cwd=vault_path, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
+
     _clear_stale_git_lock(vault_path)
+    # Whatever is still locked now belongs to another process, not to us.
+    others = _git_locks(vault_path)
     try:
-        add_result = subprocess.run([git, "add", "-A"], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
+        add_result = run("add", "-A")
         if add_result.returncode != 0 and "index.lock" in add_result.stderr:
             # The age check above is advisory and depends on the mount's clock
             # agreeing with ours. Git itself is the authority: if it says the lock
             # is in the way, clear it regardless of what the timestamp claimed and
             # try once more.
             print("[lint] git add blocked by index.lock - clearing it and retrying once")
-            _clear_stale_git_lock(vault_path, force=True)
-            add_result = subprocess.run([git, "add", "-A"], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
+            index_lock = Path(vault_path) / ".git" / "index.lock"
+            others = [p for p in others if p != index_lock]
+            _clear_stale_git_lock(vault_path, force=True, keep=others)
+            add_result = run("add", "-A")
         if add_result.returncode != 0:
             print(f"[lint] git add failed: {add_result.stderr.strip()}", file=sys.stderr)
-            _clear_stale_git_lock(vault_path, force=True)
             return
         commit_msg = f"vault-lint: automated maintenance {run_date}"
-        commit_result = subprocess.run([git, "commit", "-m", commit_msg], cwd=vault_path, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_GIT_TIMEOUT)
+        commit_result = run("commit", "-m", commit_msg)
         if commit_result.returncode == 0:
             print(f"[lint] Git commit successful: {commit_msg}")
             print(f"[lint] {commit_result.stdout.strip()}")
@@ -281,16 +306,17 @@ def _git_commit_vault(vault_path: str, run_date: str):
             print("[lint] Git: nothing to commit (no vault changes)")
         else:
             print(f"[lint] git commit failed: {commit_result.stderr.strip()}", file=sys.stderr)
-            _clear_stale_git_lock(vault_path, force=True)
     except subprocess.TimeoutExpired:
         print(f"[lint] Git command timed out after {_GIT_TIMEOUT}s - skipping vault commit",
               file=sys.stderr)
-        # Our own killed process owns any lock now on disk: clear it so the NEXT
-        # run is not blocked by this one.
-        _clear_stale_git_lock(vault_path, force=True)
     except Exception as e:
         print(f"[lint] Git commit failed (non-fatal): {e}", file=sys.stderr)
-        _clear_stale_git_lock(vault_path, force=True)
+    finally:
+        # Even a successful commit strands HEAD.lock when git cannot delete it, so
+        # always tidy up. The short wait lets a concurrent git release its own lock.
+        if any(p not in others for p in _git_locks(vault_path)):
+            time.sleep(1)
+            _clear_stale_git_lock(vault_path, force=True, keep=others)
 
 
 def _apply_connections(ob, run_date, dry_run, verbose):

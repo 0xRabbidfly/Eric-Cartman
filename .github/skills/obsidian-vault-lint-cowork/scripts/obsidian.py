@@ -78,7 +78,10 @@ def _find_vault_path() -> Path:
 # ---------------------------------------------------------------------------
 
 # Markdown wikilink: [[target]] or [[target|display]] or [[target#section]]
-_WIKILINK_RE = re.compile(r"\[\[([^\]\n]+?)\]\]")
+# Display text may itself contain brackets: [[note|[AINews] Some title]].
+_WIKILINK_RE = re.compile(
+    r"\[\[([^\]|\n]+(?:\|(?:\[[^\[\]\n]*\]|[^\]\n])*)?)\]\]"
+)
 
 # Inline tag: #word-with-dashes (not inside code spans/blocks — we strip those first)
 _TAG_RE = re.compile(r"(?<![\w/])#([A-Za-z][\w/-]*)")
