@@ -1046,9 +1046,18 @@
           "note_path": "Podcasts/Limitless/2026-12-30 - The Anonymous Proof That Could Unify All of Math.md",
           "processed_at": "2026-12-31T07:09:39.633832+00:00",
           "status": "completed"
+        },
+        "6ccfcac6-ceb3-41d6-b495-070cc243caaf": {
+          "title": "Someone Stole Google's Gemini AI Code. Here's Why It Matters",
+          "published": "2026-12-31",
+          "audio_url": "https://media.transistor.fm/3b809e18/81a3bd33.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2026-12-31 - Someone Stole Google's Gemini AI Code. Here's Why It Matters.md",
+          "note_path": "Podcasts/Limitless/2026-12-31 - Someone Stole Google's Gemini AI Code. Here's Why It Matters.md",
+          "processed_at": "2027-01-01T07:10:22.527147+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-30"
+      "latest_published": "2026-12-31"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
