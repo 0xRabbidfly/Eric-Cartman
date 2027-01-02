@@ -1055,9 +1055,18 @@
           "note_path": "Podcasts/Limitless/2026-12-31 - Someone Stole Google's Gemini AI Code. Here's Why It Matters.md",
           "processed_at": "2027-01-01T07:10:22.527147+00:00",
           "status": "completed"
+        },
+        "624eccb4-80a1-4ff5-b13f-054262c8b4af": {
+          "title": "8 Bold AI Predictions for 2027",
+          "published": "2027-01-01",
+          "audio_url": "https://media.transistor.fm/a20952da/3f6a3b22.mp3",
+          "transcript_path": "Podcasts/Limitless/transcripts/2027-01-01 - 8 Bold AI Predictions for 2027.md",
+          "note_path": "Podcasts/Limitless/2027-01-01 - 8 Bold AI Predictions for 2027.md",
+          "processed_at": "2027-01-02T07:14:19.968982+00:00",
+          "status": "completed"
         }
       },
-      "latest_published": "2026-12-31"
+      "latest_published": "2027-01-01"
     },
     "the-pomp-podcast": {
       "name": "The Pomp Podcast",
