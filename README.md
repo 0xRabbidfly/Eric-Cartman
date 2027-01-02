@@ -427,7 +427,7 @@ Invoke the `skill-reflection` skill with:
 
 **Automated daily AI research pipeline that writes to your Obsidian vault.**
 
-Scans topic tracks on X weekly, pulls Google News RSS daily, and batches a search over frontier-lab accounts, deduplicating everything against vault history. Writes a mobile-friendly daily note: a synthesized briefing, lab pulse, prominent voices, news, and a ranked research feed. Supports a feedback loop with `#good` and `#bad` tags.
+Scans topic tracks on X weekly, pulls Google News RSS daily, and batches a search over frontier-lab accounts every other day, deduplicating everything against vault history. Writes a mobile-friendly daily note: a synthesized briefing, lab pulse, prominent voices, news, and a ranked research feed. Supports a feedback loop with `#good` and `#bad` tags.
 
 **Use When:**
 - Daily research habit for staying current on AI developments
@@ -446,8 +446,9 @@ Scans topic tracks on X weekly, pulls Google News RSS daily, and batches a searc
 | Vault Dedup | Avoids resurfacing links and titles already captured in the vault |
 | Feedback Loop | Collects `#good` / `#bad` tags into `feedback.json` |
 
-**Cost:** ~$0.20–0.30/day, ~$0.65 on the weekly topic-scan day (~$8–9/month). xAI bills
-X search per post fetched, so topic scans run once a week (`topic_scan_day`). Search
+**Cost:** about $6/month (estimate). xAI bills X search per post fetched, so the lab scan
+and Prominent Voices run every other day (`account_scan_every`) and topic scans once a
+week (`topic_scan_day`). Search
 is pinned to `grok-4.3`; analysis runs on Claude CLI (free on Max) with `grok-4.5`
 as fallback.
 

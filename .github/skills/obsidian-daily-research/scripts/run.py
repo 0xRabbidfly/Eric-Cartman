@@ -1010,7 +1010,7 @@ Produce a JSON daily briefing:
 
 {{
   "briefing": "3-5 SHORT PARAGRAPHS separated by blank lines (\n\n), one per theme. See the briefing rules below.",
-  "lab_pulse_summary": "2-3 sentences summarizing what the major model providers (Anthropic, OpenAI, Google, Meta, Mistral, Moonshot, SpaceXAI) and their lead devs said or shipped today. If nothing notable, say so.",
+  "lab_pulse_summary": "2-3 sentences summarizing what the major model providers (Anthropic, OpenAI, Google, Meta, Mistral, Moonshot, SpaceXAI) and their lead devs said or shipped, per the Lab org accounts posts. If nothing notable, say so.",
   "capture": [
     {{"url": "exact url copied from Article candidates", "title": "short title", "why": "one line"}}
   ]
@@ -1763,6 +1763,47 @@ def topic_scan_schedule(config: dict, now: datetime | None = None) -> tuple[bool
     return ahead == 0, (now + timedelta(days=ahead or 7)).strftime("%Y-%m-%d")
 
 
+def _last_account_scan(config: dict, now: datetime, lookback_days: int = 30) -> datetime | None:
+    """Date of the newest earlier daily note holding lab or Prominent Voices posts.
+
+    The notes are the record, so there is no state file to drift. `skipped` is
+    not a scan, and neither is 0 in both sections: that is a failed scan (there
+    are always some voices), which should be retried the next night.
+    """
+    root = Path(config.get("vault_path", "")) / config.get("dailies_folder", "Research/Dailies")
+    for i in range(1, lookback_days + 1):
+        day = now - timedelta(days=i)
+        note = root / day.strftime("%Y/%m") / f"{day:%Y-%m-%d}.md"
+        try:
+            head = note.read_text(encoding="utf-8", errors="replace").split("\n---", 1)[0]
+        except OSError:
+            continue
+        counts = re.findall(r"^(?:lab_pulse|prominent_voices):\s*(\d+)\s*$", head, re.M)
+        if any(int(c) > 0 for c in counts):
+            return day
+    return None
+
+
+def account_scan_schedule(config: dict, now: datetime | None = None) -> tuple[bool, str, int]:
+    """Return (scan_today, next_scan_date, days_to_cover) for the lab and
+    Prominent Voices scans, from the `account_scan_every` setting (in days).
+
+    Counted from the last scan, not from odd/even dates, so a missed or failed
+    night is made up on the next run. `days_to_cover` reaches back to that last
+    scan (at most 7 days), so skipped days are still searched.
+    """
+    now = now or datetime.now()
+    try:
+        every = max(1, int(config.get("account_scan_every", 1)))
+    except (TypeError, ValueError):
+        every = 1  # a typo never silently stops scans
+    last = _last_account_scan(config, now)
+    if last is None:
+        return True, now.strftime("%Y-%m-%d"), every
+    gap = (now.date() - last.date()).days
+    return gap >= every, (last + timedelta(days=every)).strftime("%Y-%m-%d"), min(gap, 7)
+
+
 def detect_drift(config: dict, lookback_days: int = 30) -> list[dict]:
     """Level 3: Scan recent dailies for multi-day metric decay.
 
@@ -1824,8 +1865,9 @@ def detect_drift(config: dict, lookback_days: int = 30) -> list[dict]:
         ("news", "News", "news_items"),
     ]
     for key, label, legacy in tracked_metrics:
-        # Days the section was skipped on purpose (weekly topic scans) are
-        # dropped, so three zero-result scan days in a row still warn.
+        # Days the section was skipped on purpose (see topic_scan_day and
+        # account_scan_every) are dropped, so three zero-result scan days in a
+        # row still warn.
         history = [fm for fm in metrics_history if fm.get(key) != "skipped"]
         consecutive_zeros = 0
         for fm in history:
@@ -2073,9 +2115,21 @@ def _render_efficiency_recommendations(tracker: TokenTracker, config: dict,
                 )
                 break
 
-    # 5. Overall daily budget check
-    monthly_est = total_cost * 30
-    if monthly_est > 10:
+    # 5. Overall budget check, each scan weighted by how often it runs. Days
+    # without the account scans say nothing about a typical month.
+    def _runs_per_month(label: str) -> float:
+        if label.startswith("X/"):
+            weekly = str(config.get("topic_scan_day", "daily")).strip().lower() in WEEKDAYS
+            return 30 / 7 if weekly else 30
+        if label.startswith(("MustFollow/", "ProminentAI")):
+            every = config.get("account_scan_every", 1)
+            return 30 / every if isinstance(every, int) and every > 0 else 30
+        return 30
+
+    monthly_est = sum(tracker._call_cost(c) * _runs_per_month(c["label"]) for c in tracker.calls)
+    if not any(c["label"].startswith(("MustFollow/", "ProminentAI")) for c in tracker.calls):
+        pass
+    elif monthly_est > 10:
         recs.append(
             f"**Projected monthly cost: ${monthly_est:.2f}**. "
             f"Target is $6/month. Consider reducing `items_per_topic`, "
@@ -2423,10 +2477,12 @@ def render_daily_note(
     tracker: TokenTracker | None = None,
     health_warnings: list[str] = None,
     next_topic_scan: str | None = None,
+    next_account_scan: str | None = None,
 ) -> str:
     """Render the full daily note markdown.
 
-    `next_topic_scan` is set on days topic scans were skipped by schedule.
+    `next_topic_scan` / `next_account_scan` are set on days those scans were
+    skipped by schedule.
     """
     # Build the research feed up front: frontmatter should describe the note as
     # rendered, not the raw scan.
@@ -2483,8 +2539,9 @@ def render_daily_note(
         f"up: \"[[🤖 MOC - AI Agent Development]]\"",
         # One key per section that actually renders. `must_follow_tweets` and
         # `deep_dives` were kept long after both sections were removed.
-        f"lab_pulse: {len(lab_pulse_items)}",
-        f"prominent_voices: {prom_count}",
+        # account_scan_schedule reads these two back to find the last scan.
+        f"lab_pulse: {'skipped' if next_account_scan else len(lab_pulse_items)}",
+        f"prominent_voices: {'skipped' if next_account_scan else prom_count}",
         f"news: {news_count}",
         f"research_feed: {'skipped' if next_topic_scan else len(reading_list)}",
         f"captured_articles: {len(captured_articles or [])}",
@@ -2516,6 +2573,12 @@ def render_daily_note(
             "lab_pulse": len(lab_pulse_items),
             "news": news_count,
         }
+        # A section skipped by schedule has no count today, so it is neither
+        # "recovered" nor "still 0".
+        if next_topic_scan:
+            del _today_counts["research_feed"]
+        if next_account_scan:
+            del _today_counts["lab_pulse"], _today_counts["prominent_voices"]
         _briefing = synthesis.get("briefing", "")
         _synth_ok = bool(_briefing) and "Synthesis failed" not in _briefing
         lines.extend(_render_health_warnings(health_warnings, _today_counts, _synth_ok))
@@ -2534,8 +2597,9 @@ def render_daily_note(
     #  already duplicated 56% of them. Non-lab tracked accounts arrive via
     #  Prominent Voices.)
 
-    # Lab Pulse — what the model providers said/shipped today
-    lab_pulse_summary = synthesis.get("lab_pulse_summary", "")
+    # Lab Pulse — what the model providers said/shipped. With no lab scan the
+    # summary can only be "nothing notable", which would be misleading.
+    lab_pulse_summary = "" if next_account_scan else synthesis.get("lab_pulse_summary", "")
     if lab_pulse_summary:
         lines.extend([
             "## Lab Pulse 🧪",
@@ -2615,6 +2679,11 @@ def render_daily_note(
         lines.extend([f"*Topic scans run weekly — next on {next_topic_scan}.*", ""])
     else:
         lines.extend(["*No new research results today.*", ""])
+    if next_account_scan:
+        lines.extend([
+            f"*Lab Pulse and Prominent Voices run every {config.get('account_scan_every')} days "
+            f"— next on {next_account_scan}.*", "",
+        ])
 
     # Articles promoted to the Library this run. Rendered so a vault write is
     # never a silent side effect of a scan.
@@ -2862,13 +2931,18 @@ def main():
     from_date, _ = dates.get_date_range(7)
     to_date = today
 
-    # Must-follow: always last 24 hours only
-    mf_from_date = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    # Lab accounts and Prominent Voices run every `account_scan_every` days and
+    # search back to the last scan, so the days in between are covered.
+    scan_accounts, next_account_scan, account_days = account_scan_schedule(config)
+    if scan_accounts:
+        next_account_scan = None
+    mf_from_date = (datetime.now() - timedelta(days=account_days)).strftime("%Y-%m-%d")
 
-    # Prominent voices: last 48 hours — a 24h window plus vault dedup starved
+    # Prominent voices: at least 48 hours — a 24h window plus vault dedup starved
     # the section (viral tweets found yesterday get deduped, and too few new
     # ones cross the like floor within a single day). Dedup handles repeats.
-    prom_from_date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+    prom_days = max(2, account_days)
+    prom_from_date = (datetime.now() - timedelta(days=prom_days)).strftime("%Y-%m-%d")
 
     # Select models (reuse last30days model selection with caching)
     from vendor.last30days import models as l30_models
@@ -2937,15 +3011,19 @@ def main():
 
     # Level 1: Resilient step execution — each step recovers independently
 
+    if not scan_accounts:
+        print(f"\n[scan] Lab and Prominent Voices scans skipped — every "
+              f"{config.get('account_scan_every')} days, next {next_account_scan}")
+
     # Must-follow account scan (hybrid batch/solo, no quality filters)
     must_follow_results = []
     mf_accounts = config.get("must_follow_accounts", [])
-    if mf_accounts and l30_config.get("XAI_API_KEY"):
+    if scan_accounts and mf_accounts and l30_config.get("XAI_API_KEY"):
         n_lab = sum(1 for a in mf_accounts
                     if LAB_GROUP_MAP.get((a.get("group") or "").strip().lower()))
         n_calls = -(-n_lab // MUST_FOLLOW_BATCH_SIZE)  # ceil
         print(f"\n[must-follow] Scanning {n_lab} lab accounts of {len(mf_accounts)} tracked "
-              f"({n_calls} batched calls) | last 24h ({mf_from_date} -> {to_date})...")
+              f"({n_calls} batched calls) | last {account_days}d ({mf_from_date} -> {to_date})...")
         try:
             must_follow_results = run_must_follow_scan(
                 config, l30_config, mf_from_date, to_date,
@@ -2965,8 +3043,8 @@ def main():
 
     # Prominent AI voices scan (single broad search, engagement floor from config)
     prominent_results = []
-    if l30_config.get("XAI_API_KEY"):
-        print(f"\n[prominent-ai] Scanning for high-engagement AI voices | last 48h ({prom_from_date} -> {to_date})...")
+    if scan_accounts and l30_config.get("XAI_API_KEY"):
+        print(f"\n[prominent-ai] Scanning for high-engagement AI voices | last {prom_days}d ({prom_from_date} -> {to_date})...")
         try:
             prominent_results = run_prominent_ai_scan(
                 config, l30_config, prom_from_date, to_date,
@@ -3084,6 +3162,7 @@ def main():
         health_warnings=health_warnings,
         captured_articles=captured_articles,
         next_topic_scan=next_topic_scan,
+        next_account_scan=next_account_scan,
     )
 
     if args.dry_run:
@@ -3129,6 +3208,7 @@ def main():
                         tracker=tracker,
                         health_warnings=health_warnings,
                         next_topic_scan=next_topic_scan,
+                        next_account_scan=next_account_scan,
                     )
                     filepath = vault.write_daily_note(config, note_date_key, note_content, overwrite=True)
                     print(f"[validate] Repaired note written -> {filepath}")

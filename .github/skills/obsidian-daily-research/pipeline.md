@@ -132,6 +132,11 @@
 > is 7 days, so a weekly scan covers the gap. A weekday name (monday..sunday),
 > or `daily` to scan every run. `run.py --topics-now` forces a scan.
 - topic_scan_day: monday
+> The lab scan and Prominent Voices are the other X searches. They run every N
+> days, counted from the last daily note that has their results, and search back
+> to that scan, so nothing in between is missed and a failed night is retried the
+> next day. Days off cost nothing on X; news and the briefing still run. 1 = daily.
+- account_scan_every: 2
 
 # Capture Feeds
 

@@ -17,10 +17,11 @@ Automated daily research pipeline that scans topic tracks on X (weekly), pulls
 Google News RSS, tracks lab accounts, deduplicates against your Obsidian vault history, and
 writes a mobile-friendly daily note.
 
-**Cost**: ~$0.20–0.30/day, ~$0.65 on the weekly topic-scan day (~$8–9/month). xAI
-bills X search per post fetched (since 2026-09-21), so topic scans — the costliest
-section for the fewest new items — run once a week (`topic_scan_day`, default
-Monday) over a 7-day window. Search runs on a pinned `grok-4.3`; analysis
+**Cost**: about $6/month (estimate). xAI bills X search per post fetched (since
+2026-09-21), so no X search runs daily: the lab scan and Prominent Voices run every
+other day (`account_scan_every`, ~$0.20–0.35 a scan) and topic scans once a week
+(`topic_scan_day`, default Monday, ~$0.45 extra) over a 7-day window. Other days
+cost nothing on X. Search runs on a pinned `grok-4.3`; analysis
 (briefing, lab summary, news scoring) runs on Claude CLI and is free on a Max
 account, with `grok-4.5` as the fallback.
 
@@ -55,8 +56,8 @@ python .github/skills/obsidian-daily-research/scripts/run.py --force-rerun
 5. **Quality Filters** — Engagement floor (100+ likes on X), long-form bonus, priority-account boost. Every handle in the must-follow roster bypasses the floor and gets the boost, whether or not it is scanned.
 6. **Content Classification** — Tags each item as `deep-dive`, `lab-pulse`, or `general`
 7. **Cross-Dedup** — Filters out any URLs/titles already in the vault
-8. **Lab Account Scan** — Batched X search over the lab-group accounts only, in chunks of 10 (`allowed_x_handles` caps at 10 and truncates silently past it). No engagement floor, so it catches the sub-500 posts Prominent Voices structurally cannot see. Results split by account type: `(org)` accounts feed the Lab Pulse rollup, lab researchers are folded into Prominent Voices.
-9. **Prominent AI Voices Scan** — One broad X search for high-engagement (500+ likes) posts, no hardcoded account names. Retries when the result lands under the prompt's own floor.
+8. **Lab Account Scan** — Every `account_scan_every` days (default setting: 2), searching back to the last scan. Other days the note records `lab_pulse: skipped` and `prominent_voices: skipped`. Batched X search over the lab-group accounts only, in chunks of 10 (`allowed_x_handles` caps at 10 and truncates silently past it). No engagement floor, so it catches the sub-500 posts Prominent Voices structurally cannot see. Results split by account type: `(org)` accounts feed the Lab Pulse rollup, lab researchers are folded into Prominent Voices.
+9. **Prominent AI Voices Scan** — Same days as the lab scan. One broad X search for high-engagement (500+ likes) posts, no hardcoded account names. Retries when the result lands under the prompt's own floor.
 10. **Google News RSS** — Per-topic RSS fetch, deduplicated against vault history by URL and title, then LLM-scored and ranked
 11. **Batched Synthesis** — One Claude CLI call producing the POW briefing and lab pulse summary, reading topic scans, news, prominent voices and lab posts together
 12. **Article Capture** — Article URLs linked from the day's posts are offered to the synthesis call, which picks any worth a permanent note. Those run through the `obsidian-linked-research` skill into `Research/Library`. Capped by `auto_capture_max`, validated against the candidate list, and skipped on `--dry-run`.

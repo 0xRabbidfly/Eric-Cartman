@@ -1,11 +1,12 @@
 # Daily Research Pipeline
 
-Automated daily research pipeline that scans topic tracks on X (weekly), pulls Google News RSS, tracks frontier-lab accounts, deduplicates against your Obsidian vault history, and writes a mobile-friendly daily note.
+Automated daily research pipeline that scans topic tracks on X (weekly), pulls Google News RSS, tracks frontier-lab accounts (every other day), deduplicates against your Obsidian vault history, and writes a mobile-friendly daily note.
 
-**Cost**: ~$0.20–0.30/day, ~$0.65 on the weekly topic-scan day (~$8–9/month). xAI
-bills X search per post fetched (since 2026-09-21), so topic scans — the costliest
-section for the fewest new items — run once a week (`topic_scan_day`, default
-Monday) over a 7-day window. Search runs on a pinned `grok-4.3`; analysis
+**Cost**: about $6/month (estimate). xAI bills X search per post fetched (since
+2026-09-21), so no X search runs daily: the lab scan and Prominent Voices run every
+other day (`account_scan_every`, ~$0.20–0.35 a scan) and topic scans once a week
+(`topic_scan_day`, default Monday, ~$0.45 extra) over a 7-day window. Other days
+cost nothing on X. Search runs on a pinned `grok-4.3`; analysis
 (briefing, lab summary, news scoring) runs on Claude CLI and is free on a Max
 account, with `grok-4.5` as the fallback.
 
